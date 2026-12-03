@@ -1,6 +1,13 @@
 # Troubleshooting
 
-Camera scope only. Other library issues are covered in the project [README](../README.md).
+Mostly camera issues, plus login and 2FA errors. Other library issues are covered in the project [README](../README.md).
+
+## Login / 2FA errors
+
+- **`Please provide the "totpSecret" (recommended) or "mfaCode" parameter`** — your account has 2FA on. Add `totpSecret` (the base32 key Wyze shows next to the QR code) or the current `mfaCode`. See [Authentication](Authentication.md#mfa).
+- **`The "totpSecret" is not valid`** — it must be the base32 key (letters A-Z and digits 2-7). Spaces, dashes, quotes and a pasted `otpauth://` link are cleaned up for you; anything else, such as a URL or a typo, is rejected.
+- **`The "mfaCode" must be the 6-digit code`** — the message gives the length it got after cleanup (it never echoes the code). The code expires after 30 seconds, so prefer `totpSecret`.
+- **A correct secret still fails** — the clock on the machine may be off by more than 30 seconds. Sync it (NTP) and retry; the library logs a hint when a code is rejected twice.
 
 ## All cameras show as offline
 
@@ -20,7 +27,7 @@ You're modifying the signed signaling URL. Wyze pre-signs with AWS SigV4, and ch
 
 werift's default codec list doesn't include H.264, but Wyze cameras only stream H.264. The lib pins H.264 baseline 3.1 (`profile-level-id=42001f`) explicitly inside `cameraStreamCapture.js`. If you see this error, you're either:
 
-- On a stale install — re-run `npm install` and check that `werift` resolves to ≥0.20.
+- On a stale install — re-run `npm install` and check that `werift` resolves to ≥0.25 (Node 22 or newer is required).
 - Using `cameraGetStreamInfo` directly with your own `RTCPeerConnection` setup (browser code) — make sure your transceiver advertises H.264. The browser does this automatically; werift in Node does not.
 
 ## "ffmpeg binary not found"
@@ -73,6 +80,10 @@ const conn = await wyze.getCameraWebRTCConnectionInfoWithReconnect(mac, model);
 ## Rate limiting
 
 `cameraGetStreamInfo` reads the `X-RateLimit-Remaining` header on every response. If it's below 7, the lib auto-sleeps until `X-RateLimit-Reset-By`. Below that, it throws "Wyze API rate limited (...)" — pause your loops and back off.
+
+Any request to a Wyze host that gets HTTP 429 (or a 503 with `Retry-After`) is waited out and sent again, up to 2 times. The wait is `Retry-After`, else `X-RateLimit-Reset` (seconds from now when small, otherwise a Unix time), else 5 s then 10 s. A wait longer than 2 minutes is not served: the error is thrown with the wait Wyze asked for. While one request waits, other requests to the same host are held for the rest of the wait. Only Wyze's own hosts are handled this way.
+
+The classic `api.wyzecam.com` endpoints send rate-limit headers (about 300 requests per 5 minutes); the newer devicemgmt service sends none.
 
 The 60-second cache on `getCameraWebRTCConnectionInfo` exists specifically to keep your rate-limit budget healthy under reconnect storms; don't bypass it (`noCache: true`) without a reason.
 

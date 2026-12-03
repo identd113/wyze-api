@@ -6,7 +6,7 @@
 npm install wyze-api
 ```
 
-Node.js 18+ recommended. All deps install via `npm` — no system packages required.
+Node.js 22 or newer is required (`engines.node` is `>=22`; the WebRTC library `werift` needs it). All deps install via `npm` — no system packages required.
 
 ## Minimum viable example
 
@@ -14,11 +14,11 @@ Node.js 18+ recommended. All deps install via `npm` — no system packages requi
 const Wyze = require("wyze-api");
 
 const wyze = new Wyze({
-  username: process.env.USERNAME,
-  password: process.env.PASSWORD,
-  keyId: process.env.KEY_ID,
-  apiKey: process.env.API_KEY,
-  persistPath: "./",
+  username: process.env.WYZE_USERNAME,
+  password: process.env.WYZE_PASSWORD,
+  keyId: process.env.WYZE_KEY_ID,
+  apiKey: process.env.WYZE_API_KEY,
+  // persistPath: "/path/for/saved-tokens", // optional; defaults to ~/.wyze-api
 });
 
 (async () => {
@@ -37,8 +37,9 @@ const wyze = new Wyze({
 | `password` | — | Wyze password |
 | `keyId` | — | Developer key id |
 | `apiKey` | — | Developer api key |
-| `mfaCode` | — | TOTP code if your account has MFA enforced |
-| `persistPath` | — | Directory for cached auth tokens. **Recommended** — without this, every process restart triggers a fresh login. |
+| `totpSecret` | — | Base32 key from the authenticator-app QR setup (**recommended** for 2FA accounts): a fresh code is generated on every login. Wins over `mfaCode` if both are set. |
+| `mfaCode` | — | The current 6-digit authenticator code, for 2FA accounts without `totpSecret`. Expires after 30 seconds, so it only works for a login that happens right away. |
+| `persistPath` | `$WYZE_API_PERSIST_PATH`, else `~/.wyze-api` | Directory for cached auth tokens, so a restart reuses the login instead of making a new one. Keep it outside any project folder, and do not use the working directory. The folder and the token file are owner-only. |
 | `logLevel` | `"info"` | Verbosity for the built-in `WyzeLogger`. One of `"error"` / `"warn"` / `"info"` / `"debug"`. Set to `"debug"` to log every request/response (replaces the legacy `apiLogEnabled` toggle). |
 | `apiLogEnabled` | `false` | Legacy boolean — `true` is now mapped to `logLevel: "debug"` for back-compat. |
 | `logPrefix` | `"Wyze"` | Bracket tag at the front of every log line so output blends in with the host application's logs. |
@@ -56,10 +57,11 @@ const wyze = new Wyze({
 The convention used in [example/](../example/) is to keep credentials in a `.env` file at the repo root:
 
 ```env
-USERNAME=you@example.com
-PASSWORD=...
-KEY_ID=...
-API_KEY=...
+WYZE_USERNAME=you@example.com
+WYZE_PASSWORD=...
+WYZE_KEY_ID=...
+WYZE_API_KEY=...
+TOTP_SECRET=...   # only if your account has 2FA
 PERSIST_PATH=./
 LOG_LEVEL=info
 API_LOG_ENABLED=false
@@ -70,10 +72,10 @@ Run with [dotenv](https://www.npmjs.com/package/dotenv):
 ```js
 require("dotenv").config();
 const wyze = new Wyze({
-  username: process.env.USERNAME,
-  password: process.env.PASSWORD,
-  keyId: process.env.KEY_ID,
-  apiKey: process.env.API_KEY,
+  username: process.env.WYZE_USERNAME,
+  password: process.env.WYZE_PASSWORD,
+  keyId: process.env.WYZE_KEY_ID,
+  apiKey: process.env.WYZE_API_KEY,
   persistPath: process.env.PERSIST_PATH,
 });
 ```

@@ -87,7 +87,7 @@ test("setThermostatScenario validates and writes current_scenario", async () => 
   );
 });
 
-test("setpoint setters require integer tenths-of-°F", async () => {
+test("setpoint setters require whole °F in a sane range", async () => {
   const w = stub();
   const calls = [];
   w.thermostatSetIotProp = async (mac, model, key, value) => {
@@ -95,12 +95,17 @@ test("setpoint setters require integer tenths-of-°F", async () => {
     return {};
   };
 
-  await w.setThermostatHeatingSetpoint(thermostat.mac, thermostat.product_model, 680);
-  await w.setThermostatCoolingSetpoint(thermostat.mac, thermostat.product_model, 740);
+  await w.setThermostatHeatingSetpoint(thermostat.mac, thermostat.product_model, 68);
+  await w.setThermostatCoolingSetpoint(thermostat.mac, thermostat.product_model, 74);
   assert.deepStrictEqual(calls, [
-    { key: "heat_sp", value: 680 },
-    { key: "cool_sp", value: 740 },
+    { key: "heat_sp", value: "68" },
+    { key: "cool_sp", value: "74" },
   ]);
+
+  await assert.rejects(
+    () => w.setThermostatHeatingSetpoint(thermostat.mac, thermostat.product_model, 680),
+    /not tenths/
+  );
 
   await assert.rejects(
     () => w.setThermostatHeatingSetpoint(thermostat.mac, thermostat.product_model, 68.5),
@@ -120,10 +125,10 @@ test("setThermostatTemperature writes both setpoints in cool→heat order", asyn
     return {};
   };
 
-  await w.setThermostatTemperature(thermostat.mac, thermostat.product_model, 740, 680);
+  await w.setThermostatTemperature(thermostat.mac, thermostat.product_model, 74, 68);
   assert.deepStrictEqual(calls, [
-    { key: "cool_sp", value: 740 },
-    { key: "heat_sp", value: 680 },
+    { key: "cool_sp", value: "74" },
+    { key: "heat_sp", value: "68" },
   ]);
 });
 
@@ -216,8 +221,8 @@ test("device-object helpers forward to mac/model methods", async () => {
   await w.thermostatSystemMode(thermostat, "cool");
   await w.thermostatFanMode(thermostat, "on");
   await w.thermostatScenario(thermostat, "sleep");
-  await w.thermostatHeatingSetpoint(thermostat, 680);
-  await w.thermostatCoolingSetpoint(thermostat, 740);
+  await w.thermostatHeatingSetpoint(thermostat, 68);
+  await w.thermostatCoolingSetpoint(thermostat, 74);
   await w.thermostatLock(thermostat, true);
   await w.thermostatComfortBalance(thermostat, WyzeAPI.ThermostatComfortBalanceMode.MAX_SAVINGS);
   await w.thermostatClearHold(thermostat);
@@ -226,8 +231,8 @@ test("device-object helpers forward to mac/model methods", async () => {
     { key: "mode_sys", value: "cool" },
     { key: "fan_mode", value: "on" },
     { key: "current_scenario", value: "sleep" },
-    { key: "heat_sp", value: 680 },
-    { key: "cool_sp", value: 740 },
+    { key: "heat_sp", value: "68" },
+    { key: "cool_sp", value: "74" },
     { key: "kid_lock", value: "1" },
     { key: "save_comfort_balance", value: 1 },
     { key: "dev_hold", value: "0" },
@@ -242,9 +247,45 @@ test("thermostatTemperature(device, cool, heat) wraps setThermostatTemperature",
     return {};
   };
 
-  await w.thermostatTemperature(thermostat, 740, 680);
+  await w.thermostatTemperature(thermostat, 74, 68);
   assert.deepStrictEqual(calls, [
-    { key: "cool_sp", value: 740 },
-    { key: "heat_sp", value: 680 },
+    { key: "cool_sp", value: "74" },
+    { key: "heat_sp", value: "68" },
   ]);
+});
+
+test("a setpoint is sent as text first and as a number if the text write throws, counting the fallback", async () => {
+  const w = stub();
+  const warnings = [];
+  w.log.warn = (m) => warnings.push(m);
+  const sent = [];
+  w.thermostatSetIotProp = async (mac, model, key, value) => {
+    sent.push([key, value]);
+    if (typeof value === "string") throw Object.assign(new Error("Request failed with status code 400"), { response: { status: 400 } });
+    return { ok: true };
+  };
+
+  const res = await w.setThermostatHeatingSetpoint(thermostat.mac, thermostat.product_model, 70);
+  assert.deepStrictEqual(res, { ok: true });
+  assert.deepStrictEqual(sent, [["heat_sp", "70"], ["heat_sp", 70]]);
+  assert.strictEqual(w.thermostatSetpointFallbacks, 1);
+  assert.ok(warnings.length === 1 && /heat_sp as text failed/.test(warnings[0]), warnings.join("|"));
+
+  // when the number fails as well, that error reaches the caller
+  w.thermostatSetIotProp = async () => { throw Object.assign(new Error("down"), { response: { status: 500 } }); };
+  await assert.rejects(() => w.setThermostatCoolingSetpoint(thermostat.mac, thermostat.product_model, 75), /down/);
+  assert.strictEqual(w.thermostatSetpointFallbacks, 2);
+});
+
+test("a setpoint write that gets no answer (a timeout, a dropped connection) is not sent a second time as a number", async () => {
+  const w = stub();
+  const sent = [];
+  w.thermostatSetIotProp = async (mac, model, key, value) => {
+    sent.push([key, value]);
+    throw Object.assign(new Error("timeout of 10000ms exceeded"), { code: "ECONNABORTED" });
+  };
+  await assert.rejects(() => w.setThermostatHeatingSetpoint(thermostat.mac, thermostat.product_model, 70), /timeout/);
+  await assert.rejects(() => w.setThermostatCoolingSetpoint(thermostat.mac, thermostat.product_model, 75), /timeout/);
+  assert.deepStrictEqual(sent, [["heat_sp", "70"], ["cool_sp", "75"]], "one write each, as text");
+  assert.strictEqual(w.thermostatSetpointFallbacks, undefined);
 });
