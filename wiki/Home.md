@@ -8,6 +8,7 @@ Full reference for [`wyze-api`](https://www.npmjs.com/package/wyze-api), an unof
 
 Start here. Each page gives the short answer first and links to the detail.
 
+- **[Report a new device](https://github.com/wyze-smart-home/homebridge-wyze-smart-home/wiki/Report-a-New-Device)** (plugin wiki): the step-by-step walkthrough of the camera test page
 - **[My device is not showing up](Device-Not-Showing-Up)** — checks, then how to send us what we need to add it
 - **[Report a problem](Report-a-Problem)** — the camera test page does most of the work
 - **[Troubleshooting](Troubleshooting)** — common errors and fixes
