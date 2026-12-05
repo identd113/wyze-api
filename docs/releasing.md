@@ -8,7 +8,7 @@ How a release gets to npm, and the order to do things in. The plugin ([homebridg
   - One workflow, `npm-publish.yml`, handles both. **Pre-release ticked** → the npm `beta` tag (or `alpha` / `rc`, named by the version). **Pre-release not ticked** → `latest`.
   - The version in `package.json` must agree with the box: a `-beta.`, `-alpha.` or `-rc.` version needs it ticked, a plain version needs it unticked. The workflow stops if they disagree, and if the version is already on npm.
   - The workflow can also be started by hand (`workflow_dispatch`), for example to retry.
-- Publishing is a plain `npm publish` with the repository's `NPM_TOKEN` (a granular token that bypasses 2FA), the same workflow upstream uses. Publishing a GitHub Release is what publishes to npm, so check the version and the target branch before you click Publish.
+- Publishing a GitHub Release **stages** the package on npm (`npm stage publish`) with the repository's `NPM_TOKEN`, a granular token with read and write (stage only) access that cannot publish by itself and does not need 2FA bypass. A maintainer then approves the staged version on npmjs.com (Staged Packages) or with `npm stage approve <id>`, which asks for 2FA; until then nothing is public. Check the version and the target branch before you click Publish. A staged version holds its number: to stage the same version again, reject the old one first (`npm stage reject <id>`).
 - Until 2.0 is stable, `latest` stays on 1.x (`1.1.15` at the time of writing), so a plain `npm install wyze-api` does not move anyone to 2.x.
 
 ## Before the release

@@ -1,4 +1,5 @@
-# npm release, one workflow for both channels.
+# npm release, one workflow for both channels. It STAGES the package (`npm stage publish`); a maintainer then
+# approves it on npmjs.com (Staged Packages) or with `npm stage approve <id>`, and that step asks for 2FA.
 #
 # Trigger: a GitHub release is published. A release marked "Pre-release" goes to the
 # `beta` tag (or `alpha` / `rc`, named by the version); a full release goes to `latest`.
@@ -9,7 +10,8 @@
 #   * The version in package.json must agree with the release: a `-beta.`, `-alpha.` or
 #     `-rc.` version needs the Pre-release box ticked, and a plain version needs it unticked.
 #   * The version must not already be on npm.
-#   * The NPM_TOKEN secret must be present and valid.
+#   * The NPM_TOKEN secret must be present. It is a granular token with read and write (stage only) access to the package;
+#     it cannot publish directly, so nothing reaches users until a maintainer approves the staged version.
 
 # Run it by hand (workflow_dispatch) to publish again after fixing something; the channel
 # then comes from the version alone.
@@ -62,16 +64,14 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Publishing wyze-api@$VERSION to the $TAG tag"
       - run: npm ci
+      - name: Use an npm that has `npm stage`
+        run: npm install -g npm@11.21.3
       - name: Ensure NPM_TOKEN is configured
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "NPM_TOKEN secret is missing. Add a granular npm token with Bypass 2FA enabled."
+            echo "NPM_TOKEN secret is missing. Add a granular npm token with read and write (stage only) access to the package."
             exit 1
           fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: Validate npm auth
-        run: npm whoami
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Validate version is unpublished
@@ -82,8 +82,8 @@ jobs:
             echo "Version $VERSION is already published to npm. Bump the version in package.json first."
             exit 1
           fi
-      - name: Publish
+      - name: Stage for approval
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           TAG: ${{ steps.channel.outputs.tag }}
-        run: npm publish --access public --tag "$TAG"
+        run: npm stage publish --access public --tag "$TAG"
