@@ -7,7 +7,7 @@ each phase and what's actually shipped.
 
 This work is in progress. Reading and setting night vision, and reading the
 alarm settings, already use the local session (see
-[Local Settings and Test Page](Camera-Local-and-Test-Page.md)). Nothing else
+[Local Settings and Test Page](Camera-Local-and-Test-Page)). Nothing else
 replaces a cloud method; those still work exactly as
 documented. When the local path is wired in (Phase 2.5 below), it will
 be opt-in via an `advanced.tutk.enabled` config flag and fall back to
@@ -54,7 +54,7 @@ fallback.
 - Real-camera smoke against a Wyze V3 on the LAN — Wyze cloud login,
   device list, `.so` load, IOTC session attempt all clean; UDP P2P
   NAT-punching from inside Docker Desktop on macOS hits the documented
-  double-NAT limitation (see [Troubleshooting](Troubleshooting.md)).
+  double-NAT limitation (see [Troubleshooting](Troubleshooting)).
   Running the same smoke under OrbStack or on a real Linux LAN host
   completes the round-trip.
 

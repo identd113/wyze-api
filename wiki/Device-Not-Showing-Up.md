@@ -8,7 +8,7 @@
 2. **Is it in the account you logged in with?** The plugin sees what the Wyze app shows for that login. Open the Wyze app with the same login and check the device is listed there.
 3. **Restart Homebridge** and read the log for the device's name. A device the plugin does not know is listed there too, with its model code.
 
-If the model is supported and the device is in the account, see [Troubleshooting](Troubleshooting.md).
+If the model is supported and the device is in the account, see [Troubleshooting](Troubleshooting).
 
 ## If the model is not supported
 
@@ -25,10 +25,10 @@ That report is usually enough for us to add the device, and the report is labell
 ## Going deeper
 
 - **Why some devices need more than one Wyze service.** Wyze has several backends. Which one a device uses decides what can be read and changed: [Endpoints](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/docs/endpoints.md).
-- **What a camera may be able to do** besides what the plugin uses now: [Local Settings and Test Page](Camera-Local-and-Test-Page.md).
-- **Running the same scan without Homebridge**, to attach a file to an issue: the [device report](Camera-Local-and-Test-Page.md#the-device-report).
+- **What a camera may be able to do** besides what the plugin uses now: [Local Settings and Test Page](Camera-Local-and-Test-Page).
+- **Running the same scan without Homebridge**, to attach a file to an issue: the [device report](Camera-Local-and-Test-Page#the-device-report).
 
 ## See also
 
-- [Report a problem](Report-a-Problem.md)
-- [Troubleshooting](Troubleshooting.md)
+- [Report a problem](Report-a-Problem)
+- [Troubleshooting](Troubleshooting)

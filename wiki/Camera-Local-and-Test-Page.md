@@ -1,6 +1,6 @@
 # Cameras — Local Settings and the Test Page
 
-Some camera settings are not in Wyze's cloud. `wyze-api` asks the camera itself over your own network (the local session described in [Local Protocol](Local-Protocol.md)). Three methods use it, and a web page and a report script make it easy to try them. This page covers what the camera can be asked, what each tool does, and what is not known yet.
+Some camera settings are not in Wyze's cloud. `wyze-api` asks the camera itself over your own network (the local session described in [Local Protocol](Local-Protocol)). Three methods use it, and a web page and a report script make it easy to try them. This page covers what the camera can be asked, what each tool does, and what is not known yet.
 
 ## Methods
 
@@ -75,6 +75,6 @@ To find out what a setting in the Wyze app changes, read the report, change **on
 
 ## See also
 
-- **[Cameras — Controls](Cameras.md)** — cloud controls
-- **[Local Protocol](Local-Protocol.md)** — how the local session is built
-- **[Troubleshooting](Troubleshooting.md)**
+- **[Cameras — Controls](Cameras)** — cloud controls
+- **[Local Protocol](Local-Protocol)** — how the local session is built
+- **[Troubleshooting](Troubleshooting)**

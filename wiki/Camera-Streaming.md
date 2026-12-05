@@ -5,7 +5,7 @@ How to fetch live WebRTC stream credentials from a Wyze camera and use them in y
 > **In progress: local LAN streaming.** A pure-JS port of the Tutk
 > IOTC protocol (used by V2/V3/V4/Pan/Outdoor/OG/Vacuum) is partially
 > in-tree. Control-plane (Phase 1) is done; A/V transport (Phase 3) is
-> planned. See [Local Protocol](Local-Protocol.md) for the full phase
+> planned. See [Local Protocol](Local-Protocol) for the full phase
 > table. Today's streaming path documented below is unchanged.
 
 ## Install
@@ -130,6 +130,6 @@ console.log(Wyze.StreamStatus);
 
 ## See also
 
-- **[Snapshot Capture](Snapshot-Capture.md)** — fetching JPEG images (cloud or live capture)
-- **[Browser Viewer Example](Browser-Viewer-Example.md)** — runnable end-to-end demo
-- **[Troubleshooting](Troubleshooting.md)** — common errors
+- **[Snapshot Capture](Snapshot-Capture)** — fetching JPEG images (cloud or live capture)
+- **[Browser Viewer Example](Browser-Viewer-Example)** — runnable end-to-end demo
+- **[Troubleshooting](Troubleshooting)** — common errors

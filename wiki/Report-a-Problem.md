@@ -23,10 +23,10 @@ Open an issue on the plugin's [bug report form](https://github.com/wyze-smart-ho
 
 ## Going deeper
 
-- **Running a report from the command line**, with `--local` to ask a camera directly and `--discovery` to see what a device answers to: [Local Settings and Test Page](Camera-Local-and-Test-Page.md#the-device-report).
+- **Running a report from the command line**, with `--local` to ask a camera directly and `--discovery` to see what a device answers to: [Local Settings and Test Page](Camera-Local-and-Test-Page#the-device-report).
 - **Finding out what a setting does.** Change one setting in the Wyze app, then compare two reports: [camera properties](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/docs/camera-properties.md).
 
 ## See also
 
-- [My device is not showing up](Device-Not-Showing-Up.md)
-- [Troubleshooting](Troubleshooting.md)
+- [My device is not showing up](Device-Not-Showing-Up)
+- [Troubleshooting](Troubleshooting)

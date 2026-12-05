@@ -41,8 +41,8 @@ const bulbs = await wyze.getDevicesByModel("WLPA19C");          // case-insensit
 
 Some families ship richer lookup helpers that filter and shape the result for you:
 
-- **[Cameras](Camera-Streaming.md#lookup)** — `getCameras()`, `getOnlineCameras()`, `getCamera(mac)`, `getCameraByName(nickname)`, `getCameraSummaries()`
-- **[Robot Vacuum](Robot-Vacuum.md#lookup)** — `getVacuumDeviceList()`, `getVacuum(mac)`, `getVacuumInfo(mac)`
+- **[Cameras](Camera-Streaming#lookup)** — `getCameras()`, `getOnlineCameras()`, `getCamera(mac)`, `getCameraByName(nickname)`, `getCameraSummaries()`
+- **[Robot Vacuum](Robot-Vacuum#lookup)** — `getVacuumDeviceList()`, `getVacuum(mac)`, `getVacuumInfo(mac)`
 
 These wrap the generic helpers so you don't have to remember `product_type` strings or model codes.
 

@@ -27,7 +27,7 @@ const wyze = new Wyze({
 })();
 ```
 
-`username` / `password` are your Wyze account credentials. `keyId` / `apiKey` come from <https://developer-api-console.wyze.com/> — Wyze requires both for new logins. See [Authentication](Authentication.md) for the full picture.
+`username` / `password` are your Wyze account credentials. `keyId` / `apiKey` come from <https://developer-api-console.wyze.com/> — Wyze requires both for new logins. See [Authentication](Authentication) for the full picture.
 
 ## Constructor options
 
@@ -54,7 +54,7 @@ const wyze = new Wyze({
 
 ## Running with environment variables
 
-The convention used in [example/](../example/) is to keep credentials in a `.env` file at the repo root:
+The convention used in [example/](https://github.com/wyze-smart-home/wyze-api/tree/2.0.0/example) is to keep credentials in a `.env` file at the repo root:
 
 ```env
 WYZE_USERNAME=you@example.com
@@ -82,6 +82,6 @@ const wyze = new Wyze({
 
 ## What's next
 
-- **[Authentication](Authentication.md)** — token caching, MFA flow, debug a stuck login.
-- **[Device Lookup](Device-Lookup.md)** — find devices, inspect state, branch by type.
-- Pick a device family from the [Home](Home.md) page.
+- **[Authentication](Authentication)** — token caching, MFA flow, debug a stuck login.
+- **[Device Lookup](Device-Lookup)** — find devices, inspect state, branch by type.
+- Pick a device family from the [Home](Home) page.

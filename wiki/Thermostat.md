@@ -12,7 +12,7 @@ const data = await wyze.thermostatGetIotProp(t.mac);
 // data.data.props.{temperature, humidity, mode_sys, heat_sp, cool_sp, fan_mode, ...}
 ```
 
-By default the call requests this set of keys (see [src/index.js](../src/index.js)):
+By default the call requests this set of keys (see [src/index.js](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/src/index.js)):
 
 ```
 trigger_off_val, emheat, temperature, humidity, time2temp_val,
@@ -70,7 +70,7 @@ const { wyze2HomekitUnits, wyze2HomekitStates, wyze2HomekitWorkingStates } =
 // wyze2HomekitWorkingStates { idle: 0, heating: 1, cooling: 2 }
 ```
 
-Plus `fahrenheit2celsius(°F)` and `celsius2fahrenheit(°C)` on the WyzeAPI instance. See **[Helpers](Helpers.md)**.
+Plus `fahrenheit2celsius(°F)` and `celsius2fahrenheit(°C)` on the WyzeAPI instance. See **[Helpers](Helpers)**.
 
 ## Example: full read + summary
 

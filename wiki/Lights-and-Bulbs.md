@@ -70,6 +70,6 @@ This is useful for very-low-latency control on the LAN, but most callers should 
 - `kelvinToMired(value)` — convert color temperature for HomeKit (HomeKit uses mired, Wyze uses Kelvin).
 - `checkColorTemp(value)` — clamps to a sane minimum.
 - `checkBrightnessValue(value)` — passes through `1`–`100`.
-- `wyze2HomekitUnits` (in [src/types.js](../src/types.js)) — `{C: 0, F: 1}`.
+- `wyze2HomekitUnits` (in [src/types.js](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/src/types.js)) — `{C: 0, F: 1}`.
 
-See **[Helpers](Helpers.md)** for the full list.
+See **[Helpers](Helpers)** for the full list.
