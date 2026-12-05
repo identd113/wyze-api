@@ -1,6 +1,7 @@
 **[Home](Home)**
 
 **Using the Homebridge plugin?**
+- [Report a new device (plugin wiki)](https://github.com/wyze-smart-home/homebridge-wyze-smart-home/wiki/Report-a-New-Device)
 - [My device is not showing up](Device-Not-Showing-Up)
 - [Report a problem](Report-a-Problem)
 - [Troubleshooting](Troubleshooting)

@@ -12,7 +12,7 @@ If the model is supported and the device is in the account, see [Troubleshooting
 
 ## If the model is not supported
 
-You do not need to know anything technical. The test page does the work:
+You do not need to know anything technical. The test page does the work. A longer walkthrough, with what each button does and what is sent, is on the plugin wiki: [Report a new device](https://github.com/wyze-smart-home/homebridge-wyze-smart-home/wiki/Report-a-New-Device). In short:
 
 1. In the plugin's settings, open **Advanced** and set **Camera Test Page Port** (`advanced.webServerPort`) to a number from 1024 up, for example `8585`. Restart Homebridge.
 2. Find the line in the Homebridge log that ends in `?token=...` and open that link from a computer on your home network.
