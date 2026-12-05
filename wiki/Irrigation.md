@@ -11,7 +11,7 @@ Wyze Sprinkler controller. Uses the **olive** signing scheme against `wyze-lockw
 | `irrigationGetZones(mac)` | List of zones |
 | `irrigationGetScheduleRuns(mac, [limit=2])` | Recent schedule run history |
 
-The default key set for `irrigationGetIotProp` (see [src/index.js](../src/index.js)):
+The default key set for `irrigationGetIotProp` (see [src/index.js](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/src/index.js)):
 
 ```
 zone_state, iot_state, iot_state_update_time, app_version,

@@ -149,8 +149,8 @@ You get the same vacuum constants above plus the legacy mapping tables this code
 
 For a complete method list grouped by family, see the family pages:
 
-- [Cameras — Controls](Cameras.md), [Streaming](Camera-Streaming.md), [Snapshot Capture](Snapshot-Capture.md)
-- [Plugs](Plugs.md), [Lights & Bulbs](Lights-and-Bulbs.md), [Wall Switches](Wall-Switches.md)
-- [Locks](Locks.md), [Thermostat](Thermostat.md), [Irrigation](Irrigation.md), [HMS](HMS.md)
-- [Robot Vacuum](Robot-Vacuum.md)
-- [Helpers](Helpers.md), [Device Lookup](Device-Lookup.md)
+- [Cameras — Controls](Cameras), [Streaming](Camera-Streaming), [Snapshot Capture](Snapshot-Capture)
+- [Plugs](Plugs), [Lights & Bulbs](Lights-and-Bulbs), [Wall Switches](Wall-Switches)
+- [Locks](Locks), [Thermostat](Thermostat), [Irrigation](Irrigation), [HMS](HMS)
+- [Robot Vacuum](Robot-Vacuum)
+- [Helpers](Helpers), [Device Lookup](Device-Lookup)

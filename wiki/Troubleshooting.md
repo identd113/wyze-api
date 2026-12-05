@@ -1,10 +1,10 @@
 # Troubleshooting
 
-Mostly camera issues, plus login and 2FA errors. Other library issues are covered in the project [README](../README.md).
+Mostly camera issues, plus login and 2FA errors. Other library issues are covered in the project [README](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/README.md).
 
 ## Login / 2FA errors
 
-- **`Please provide the "totpSecret" (recommended) or "mfaCode" parameter`** — your account has 2FA on. Add `totpSecret` (the base32 key Wyze shows next to the QR code) or the current `mfaCode`. See [Authentication](Authentication.md#mfa).
+- **`Please provide the "totpSecret" (recommended) or "mfaCode" parameter`** — your account has 2FA on. Add `totpSecret` (the base32 key Wyze shows next to the QR code) or the current `mfaCode`. See [Authentication](Authentication#mfa).
 - **`The "totpSecret" is not valid`** — it must be the base32 key (letters A-Z and digits 2-7). Spaces, dashes, quotes and a pasted `otpauth://` link are cleaned up for you; anything else, such as a URL or a typo, is rejected.
 - **`The "mfaCode" must be the 6-digit code`** — the message gives the length it got after cleanup (it never echoes the code). The code expires after 30 seconds, so prefer `totpSecret`.
 - **A correct secret still fails** — the clock on the machine may be off by more than 30 seconds. Sync it (NTP) and retry; the library logs a hint when a code is rejected twice.
@@ -13,7 +13,7 @@ Mostly camera issues, plus login and 2FA errors. Other library issues are covere
 
 The lib's `cameraIsOnline` checks three fields in priority order: `device.conn_state` → `device.device_params.status` → `device.is_online`. If your Wyze account returns online state in a field this lib doesn't know about, fix it by:
 
-1. Hitting `GET http://localhost:3030/api/debug/devices` (with the [browser viewer](Browser-Viewer-Example.md) running) to dump raw device JSON.
+1. Hitting `GET http://localhost:3030/api/debug/devices` (with the [browser viewer](Browser-Viewer-Example) running) to dump raw device JSON.
 2. Look at one camera you know is online and find which field is set.
 3. Open an issue with the field name + value.
 
@@ -54,7 +54,7 @@ The most common cause is the camera not sending a keyframe quickly enough. werif
 
 - Increase the timeout: `wyze.cameraCaptureSnapshot(mac, model, {timeoutMs: 40_000})`.
 - Use `substream: true` for a lower-bitrate stream that often delivers a keyframe faster.
-- Verify the camera streams successfully in the [browser viewer](Browser-Viewer-Example.md) — if the browser can't stream it either, it's a camera-side problem.
+- Verify the camera streams successfully in the [browser viewer](Browser-Viewer-Example) — if the browser can't stream it either, it's a camera-side problem.
 
 ## Access token / "Wyze access token error"
 

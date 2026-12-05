@@ -65,7 +65,7 @@ The capture is cached per-mac for 10 seconds — rapid repeat calls share one ca
 5. ffmpeg decodes one frame, encodes to JPEG, writes to stdout. We capture stdout, return the buffer.
 6. Tear down: WebSocket close, peer connection close, UDP socket close, ffmpeg kill, temp file unlink.
 
-Code: [src/devices/cameraStreamCapture.js](../src/devices/cameraStreamCapture.js).
+Code: [src/devices/cameraStreamCapture.js](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/src/devices/cameraStreamCapture.js).
 
 ## When to use which
 
@@ -75,4 +75,4 @@ Code: [src/devices/cameraStreamCapture.js](../src/devices/cameraStreamCapture.js
 
 ## Troubleshooting
 
-See **[Troubleshooting](Troubleshooting.md)** for snapshot-specific errors (ffmpeg not found, codec negotiation, timeouts).
+See **[Troubleshooting](Troubleshooting)** for snapshot-specific errors (ffmpeg not found, codec negotiation, timeouts).

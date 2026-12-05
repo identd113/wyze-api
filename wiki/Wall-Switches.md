@@ -71,4 +71,4 @@ const props = await wyze.getIotProp(sw.mac);
 // inspect props.data.props for switch-power, switch-iot, led_state, etc.
 ```
 
-See **[Authentication](Authentication.md)** if `getIotProp` returns 401/403 — that family uses olive signing and needs the access token to be fresh.
+See **[Authentication](Authentication)** if `getIotProp` returns 401/403 — that family uses olive signing and needs the access token to be fresh.

@@ -105,4 +105,4 @@ Forces a fresh login regardless of cached tokens. Useful for diagnosis. Throws `
 | `UserIsLocked` (in API responses) | Too many failed logins; wait, then retry with correct creds |
 | `Wyze access token error` | Token expired mid-session — handled automatically; the error message tells you to retry |
 
-See [Troubleshooting](Troubleshooting.md) for more.
+See [Troubleshooting](Troubleshooting) for more.

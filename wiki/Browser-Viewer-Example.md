@@ -1,6 +1,6 @@
 # Browser Viewer Example
 
-A minimal HTTP server + browser UI that lists your cameras, plays live WebRTC streams, and grabs snapshots — built on the camera helpers documented in [Camera Streaming](Camera-Streaming.md).
+A minimal HTTP server + browser UI that lists your cameras, plays live WebRTC streams, and grabs snapshots — built on the camera helpers documented in [Camera Streaming](Camera-Streaming).
 
 ## Run it
 
@@ -26,11 +26,11 @@ By default the viewer runs on **port 3030**. Override with `VIEWER_PORT=8080 npm
 
 | File | What it is |
 |---|---|
-| [example/viewer.js](../example/viewer.js) | HTTP server (Node http module, no Express). Routes below. |
-| [example/public/viewer.html](../example/public/viewer.html) | Single-page browser app — vanilla JS, no build step. |
-| [example/.env.example](../example/.env.example) | Template for credentials + viewer port. |
+| [example/viewer.js](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/example/viewer.js) | HTTP server (Node http module, no Express). Routes below. |
+| [example/public/viewer.html](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/example/public/viewer.html) | Single-page browser app — vanilla JS, no build step. |
+| [example/.env.example](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/example/.env.example) | Template for credentials + viewer port. |
 
-## Routes (all under [example/viewer.js](../example/viewer.js))
+## Routes (all under [example/viewer.js](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/example/viewer.js))
 
 | Route | Returns |
 |---|---|
@@ -52,6 +52,6 @@ The same library calls work inside a Homebridge plugin — `getCameraSnapshotIma
 
 ## See also
 
-- **[Camera Streaming](Camera-Streaming.md)** — the underlying methods
-- **[Snapshot Capture](Snapshot-Capture.md)** — how the snapshot path works
-- **[Troubleshooting](Troubleshooting.md)** — debugging connection issues
+- **[Camera Streaming](Camera-Streaming)** — the underlying methods
+- **[Snapshot Capture](Snapshot-Capture)** — how the snapshot path works
+- **[Troubleshooting](Troubleshooting)** — debugging connection issues

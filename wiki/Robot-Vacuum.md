@@ -145,7 +145,7 @@ await wyze.vacuumEventTracking(
 
 ## Example — runnable
 
-The repo ships [example/vacuum.js](../example/vacuum.js):
+The repo ships [example/vacuum.js](https://github.com/wyze-smart-home/wyze-api/blob/2.0.0/example/vacuum.js):
 
 ```bash
 cd example
