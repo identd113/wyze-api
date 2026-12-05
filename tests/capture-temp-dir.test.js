@@ -78,3 +78,24 @@ test("a client built with a persistPath uses a tmp folder inside it", () => {
     capture.setTempDirectory(null);
   }
 });
+
+test("two clients with different persistPath each keep their own tmp folder", () => {
+  const WyzeAPI = require("../src/index");
+  const opts = { username: "u@example.com", password: "p", keyId: "k", apiKey: "a" };
+  const one = scratch();
+  const two = scratch();
+  const a = new WyzeAPI({ ...opts, persistPath: one });
+  const b = new WyzeAPI({ ...opts, persistPath: two });
+  try {
+    assert.strictEqual(a.tempDirectory, path.join(one, "tmp"));
+    assert.strictEqual(b.tempDirectory, path.join(two, "tmp"));
+    const file = capture.writeSdpFile(5004, null, 96, a.tempDirectory);
+    assert.strictEqual(path.dirname(file), path.join(one, "tmp"), "the folder passed in wins over the module default");
+    fs.unlinkSync(file);
+    const audio = capture.writeAudioSdpFile(5006, null, b.tempDirectory);
+    assert.strictEqual(path.dirname(audio), path.join(two, "tmp"));
+    fs.unlinkSync(audio);
+  } finally {
+    capture.setTempDirectory(null);
+  }
+});

@@ -664,7 +664,7 @@ module.exports = {
     // independent of WebRTC — we only need to relaunch ffmpeg.
     const spawnAudio = () => {
       if (!(localAudioRtpPort && audioPort && audioSrtpKey && audioSrtpSalt)) return;
-      audioSdpPath = writeAudioSdpFile(localAudioRtpPort, forwarder?.audioCodec ?? null);
+      audioSdpPath = writeAudioSdpFile(localAudioRtpPort, forwarder?.audioCodec ?? null, this.tempDirectory ?? null);
       const audioStartedAt = Date.now();
       const audioSrtpParams = Buffer.concat([audioSrtpKey, audioSrtpSalt]).toString("base64");
 
@@ -768,7 +768,7 @@ module.exports = {
 
       // Video stream — bake the camera's SPS/PPS into the SDP so FFmpeg can
       // decode the very first IDR slice without waiting for in-band params.
-      videoSdpPath = writeSdpFile(localRtpPort, forwarder.spropParameterSets, forwarder.videoPayloadType);
+      videoSdpPath = writeSdpFile(localRtpPort, forwarder.spropParameterSets, forwarder.videoPayloadType, this.tempDirectory ?? null);
       const videoSrtpParams = Buffer.concat([srtpKey, srtpSalt]).toString("base64");
 
       videoFfmpeg = spawn(resolveFfmpegPath(), [

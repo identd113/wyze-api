@@ -97,7 +97,9 @@ module.exports = class WyzeAPI {
     this.persistPath = options.persistPath ?? process.env.WYZE_API_PERSIST_PATH ?? path.join(os.homedir(), ".wyze-api");
     // The short-lived files for ffmpeg (SDP) go inside that folder too, not the OS temp folder, so a host such as
     // Homebridge keeps everything the library writes inside its own storage.
-    require("./devices/cameraStreamCapture").setTempDirectory(path.join(this.persistPath, "tmp"));
+    const capture = require("./devices/cameraStreamCapture");
+    this.tempDirectory = capture.prepareTempDirectory(path.join(this.persistPath, "tmp"));
+    capture.setTempDirectory(path.join(this.persistPath, "tmp")); // the default for anything that passes no folder
     this.refreshTokenTimerEnabled = options.refreshTokenTimerEnabled || false;
     this.lowBatteryPercentage = options.lowBatteryPercentage || 30;
     // User login parameters
@@ -396,6 +398,12 @@ module.exports = class WyzeAPI {
 
       if (this._isRateLimitError(code, errorMessage)) {
         return this._handleRateLimitError(result, errorMessage, code);
+      }
+
+      // 2002 "refresh token is error" is Wyze's refusal of the refresh token itself (2001 is the access token). Only the
+      // refresh call can get it; sending the same token again would be refused again, so it goes the same way as below.
+      if (url === "app/user/refresh_token" && (Number(code) === 2002 || errorMessage.toLowerCase().includes("refresh token is error"))) {
+        throw Object.assign(new Error(`Wyze refused the refresh token (${code}): ${errorMessage}`), { refreshRefused: true });
       }
 
       if (this._isAccessTokenError(code, errorMessage)) {

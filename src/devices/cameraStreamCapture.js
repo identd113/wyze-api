@@ -387,27 +387,35 @@ async function decodeKeyframe({ packets, sprop = null, timeoutMs = 6000 }) {
 let tempDirectory = null;
 const STALE_SDP_MS = 60 * 60 * 1000;
 
-function setTempDirectory(dir) {
-  tempDirectory = dir || null;
-  if (!tempDirectory) return;
+// Make `dir` ready to hold SDP files: create it and remove files a killed run left behind. Returns the folder, or
+// null when it cannot be used (the caller then falls back to the OS temp folder).
+function prepareTempDirectory(dir) {
+  if (!dir) return null;
   try {
-    fs.mkdirSync(tempDirectory, { recursive: true, mode: 0o700 });
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     // A run that was killed leaves its files behind, and unlike /tmp nothing clears this folder.
-    for (const name of fs.readdirSync(tempDirectory)) {
+    for (const name of fs.readdirSync(dir)) {
       if (!/^wyze-(capture|audio)-.*\.sdp$/.test(name)) continue;
-      const file = path.join(tempDirectory, name);
+      const file = path.join(dir, name);
       try { if (Date.now() - fs.statSync(file).mtimeMs > STALE_SDP_MS) fs.unlinkSync(file); } catch (_) { /* gone already */ }
     }
+    return dir;
   } catch (_) {
-    tempDirectory = null; // cannot use it: fall back to the OS temp folder
+    return null;
   }
 }
 
-function tempFilePath(name) {
-  return path.join(tempDirectory || os.tmpdir(), name);
+// The module-wide default. Each client also passes its own folder to the SDP writers, so two clients with
+// different `persistPath` no longer share whichever was created last.
+function setTempDirectory(dir) {
+  tempDirectory = prepareTempDirectory(dir);
 }
 
-function writeSdpFile(rtpPort, spropParameterSets = null, payloadType = 96) {
+function tempFilePath(name, dir = null) {
+  return path.join(dir || tempDirectory || os.tmpdir(), name);
+}
+
+function writeSdpFile(rtpPort, spropParameterSets = null, payloadType = 96, dir = null) {
   // sprop-parameter-sets gives FFmpeg the H.264 SPS/PPS up front. Without it,
   // FFmpeg has to wait for in-band parameter sets — and Wyze cameras often
   // only put them in the WebRTC answer SDP, never in RTP. Result: continuous
@@ -423,7 +431,7 @@ t=0 0
 m=video ${rtpPort} RTP/AVP ${payloadType}
 a=rtpmap:${payloadType} H264/90000
 ${fmtp}`;
-  const sdpPath = tempFilePath(`wyze-capture-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`);
+  const sdpPath = tempFilePath(`wyze-capture-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`, dir);
   fs.writeFileSync(sdpPath, sdp);
   return sdpPath;
 }
@@ -560,7 +568,7 @@ function extractAudioCodec(sdp) {
 
 // With `codec` (from extractAudioCodec) the SDP declares exactly what the camera
 // sends; without it, both PCMU (PT 0) and Opus (PT 111) are accepted.
-function writeAudioSdpFile(rtpPort, codec = null) {
+function writeAudioSdpFile(rtpPort, codec = null, dir = null) {
   const media = codec
     ? `m=audio ${rtpPort} RTP/AVP ${codec.payloadType}
 a=rtpmap:${codec.payloadType} ${codec.name}/${codec.clockRate}${codec.channels > 1 ? `/${codec.channels}` : ""}
@@ -576,7 +584,7 @@ s=WyzeAudio
 c=IN IP4 127.0.0.1
 t=0 0
 ${media}`;
-  const sdpPath = tempFilePath(`wyze-audio-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`);
+  const sdpPath = tempFilePath(`wyze-audio-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`, dir);
   fs.writeFileSync(sdpPath, sdp);
   return sdpPath;
 }
@@ -1280,6 +1288,7 @@ module.exports = {
   pickFreeUdpPort,
   writeSdpFile,
   setTempDirectory,
+  prepareTempDirectory,
   writeAudioSdpFile,
   resolveFfmpegPath,
   killChild,
