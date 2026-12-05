@@ -4,7 +4,12 @@
 
 ### Unreleased
 
+**Changed**
+- **`ffmpeg-static` is an optional dependency.** It is still installed by default, but if its binary download fails the install now succeeds, and `--omit=optional` skips it. The library already used the `ffmpeg` on the PATH when the bundled one is missing.
+
 **Fixed**
+- **A refresh token Wyze refuses with code 2002 is no longer retried.** Only code 2001 was recognised as a refusal; 2002 ("refresh token is error", the error in plugin issue #318) fell through as a generic error and was sent again, with a pause, before the fresh login. It now goes straight to the fresh login.
+- **Two clients with different `persistPath` no longer share one temp folder.** The short-lived SDP files for ffmpeg went to whichever client was created last. Each client now writes them to its own `<persistPath>/tmp` (`client.tempDirectory`); `setTempDirectory` stays as the default for callers that pass no folder.
 - **The camera test page's night vision change never finished inside Homebridge.** The page queued the change on the camera's queue and `setCameraNightVision` queued it again behind itself, so neither could finish and the page's one-test-at-a-time lock was never released (every later test got 409 until a restart). Present in 2.0.0-beta.4. The change is now queued once.
 - **A card's id stays with its device.** Ids were positions in the device list, so a list that was reordered or changed under an open page could point a button at another camera. They are now fixed to the device for as long as the server runs.
 - **The device report no longer drops keys that only contain a private pattern inside an ordinary word** (`capacity`, `microphone`, `velocity`).

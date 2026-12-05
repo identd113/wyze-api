@@ -25,7 +25,6 @@ Decisions for the owner
 
 Limits that stay
 - **A spoofed LAN address can disrupt the local camera session.** The session takes the source port of whatever packet arrives from the camera's IP, and an unauthenticated DTLS alert record can fail the handshake. The address is now only used when it is local, but anyone on the LAN who can spoof the camera's IP can still interfere. A protocol limit; the session only reads and, on request, sets night vision.
-- **`setTempDirectory` is module-wide.** With two `WyzeAPI` instances that have different `persistPath`, the last one created decides where the short-lived SDP files go. Passing the folder down to each capture would fix it; nothing uses two instances today.
 - **The sprinkler duration unit is unchecked.** HomeKit's `SetDuration` is seconds and is passed through unchanged to Wyze's quick run; it has not been tried against a controller.
 - **Thermostat setpoints are whole degrees.** A half degree set from HomeKit is rounded.
 - **CI skips Markdown-only changes** (`paths-ignore: **.md`), so the verify-device pull requests get no CI status; if branch protection requires checks, they stay pending. Actions are pinned to tags, not commits. The plugin has no lockfile, so a new `wyze-api` model can turn the known-models test red on an unrelated pull request.
@@ -46,8 +45,8 @@ Checked 2026-11-16 (read only):
 
 Checked against the plugin on 2026-11-16: dynamic platform, no install scripts of its own, settings screen, files kept under Homebridge's storage folder, and no analytics all hold. Open:
 - Done: CI tests Node 22, 24 and 26 in both repos (`wyze-api`'s `engines` stays `>=22`).
-- The plugin installs process-wide `uncaughtException` and `unhandledRejection` handlers that only log. They were added on purpose (a bad accessory must not kill the child bridge) but they also swallow other plugins' errors. About 100 async entry points rely on them. Removing them needs a pass that finds the uncaught paths first.
-- `ffmpeg-static` (a dependency of `wyze-api`) runs `node install.js` at install to download a binary into `node_modules`. `ffmpeg-for-homebridge`, which Homebridge camera plugins use, does the same. Ask Homebridge whether a dependency's install script counts, or make ffmpeg optional with the system `ffmpeg` as the fallback (`wyze-api` already falls back to it).
+- The plugin's process-wide `unhandledRejection` handler (the `uncaughtException` one is already gone) now logs only rejections whose stack names this plugin, `wyze-api`, `werift`, `ws` or `axios`. Another plugin's is left to Homebridge's own listener, or thrown again if there is none, so Node behaves as it would without us (`src/rejectionHandler.js`, on the plugin's `claude/improvements-2.0.0`). Not tried inside a running Homebridge. About 100 async entry points still rely on it for our own rejections.
+- `ffmpeg-static` runs `node install.js` at install to download a binary into `node_modules`; `ffmpeg-for-homebridge` does the same. Done on this branch: it is now an `optionalDependencies` entry, so a failed download no longer fails the install and `--omit=optional` skips it (the library uses the system `ffmpeg` then). Still to ask Homebridge: whether an optional dependency's install script counts for verification.
 - Done: `engines.homebridge` is `^1.8.5 || ^2.0.0` (plugin commit `0bfaf36`), the README says so, and on 2026-11-16 the plugin and `wyze-api` 2.0.0-beta.4 (packed tarballs) were installed with `homebridge@1.11.4` on Node 22.23.5 in a scratch folder: the plugin loaded, registered its platform and logged its versions. Not run with real credentials there.
 - Release notes are written for every published 2.x version (`docs/releases/`, in both repos). Still to do: create the GitHub releases for `2.0.0-beta.1` and `2.0.0-beta.2` in both repos, and for the plugin's `2.0.0-beta.4`.
 
@@ -177,7 +176,7 @@ Fixed on `2.x` (commit after `0a96e61`): the camera test page's night vision cha
 Open, none urgent:
 - **Thermostat setpoints go out as text first for every thermostat** (`src/devices/thermostat.js`), with no opt-in. If Wyze accepts the text and the unit ignores it, nothing falls back and nothing is logged. Consider a `thermostatSetpointAsText` option, or checking the answer, once someone with a `CO_EA1` reports on #317.
 - **Floodlight v2 (`HL_CFL2`) light write:** `_deviceMgmtRunAction` returns the body without checking `code`, so a non-success answer skips the P1056 fallback, and each failed devicemgmt call logs an error before the warning. Check the code once there is a device to see what a failure looks like.
-- **Module-level state in `src/index.js`:** `setTempDirectory` and the rate-limit logger are shared by every client in the process (the last constructed wins). Pass them per client if a host ever runs two.
+- **Module-level state in `src/index.js`:** the rate-limit logger is shared by every client in the process (the last constructed wins). Pass it per client if a host ever runs two.
 - **A DTLS alert after the handshake** (`src/tutk/client.js`) does not reject the pending reads, so a dropped session waits out every command's 2 second timeout (about 38 seconds for a full probe). Reject the waiters on an alert.
 - **The same `.env` loader is copied into seven scripts**, and a CRLF `.env` leaves a `\r` on the password in all of them. Move it to one `scripts/lib/loadEnv.js` and trim.
 - **A 429 hold releases every waiting request at once** (`src/util/rateLimit.js`), which can trigger the next 429. Release them one at a time or with a little jitter.
