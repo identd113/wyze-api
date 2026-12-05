@@ -1,18 +1,21 @@
 name: Greetings
 
+# Welcomes someone on their first issue or pull request. This runs from the default branch (pull_request_target),
+# so a pull request cannot change what it does.
 on: [pull_request_target, issues]
 
 jobs:
   greeting:
     runs-on: ubuntu-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     permissions:
       issues: write
       pull-requests: write
     steps:
-    - uses: actions/first-interaction@v1
-      with:
-        repo-token: ${{ secrets.GITHUB_TOKEN }}
-        issue-message: "Message that will be displayed on users' first issue"
-        pr-message: "Message that will be displayed on users' first pull request"
+      - uses: actions/first-interaction@v3
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: |
+            Thanks for opening your first issue. This library's issues are tracked in the homebridge-wyze-smart-home repository, which has the bug and device forms: https://github.com/wyze-smart-home/homebridge-wyze-smart-home/issues/new/choose. If this is about the library itself, please open it there so it gets the right labels.
+          pr_message: |
+            Thanks for your first pull request. A maintainer will take a look. The checks run automatically; if one fails, the log shows why.
+            See docs/releasing.md for how releases work.
