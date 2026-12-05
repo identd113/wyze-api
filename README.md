@@ -148,7 +148,7 @@ Lookups (async):
 - wyze.getCameraSnapshot(mac) — cloud snapshot metadata object (or null)
 - wyze.getCameraSnapshotUrl(mac) — cloud snapshot URL only
 - wyze.getCameraSummaries() — summaries for all cameras
-- wyze.cameraCaptureSnapshot(mac, model, [options]) — capture a JPEG frame from the live WebRTC stream. ffmpeg is provided by the bundled `ffmpeg-static` npm dep — no system install. Cached per-mac for `cacheTtlMs` (default 10s). Returns a `Buffer`.
+- wyze.cameraCaptureSnapshot(mac, model, [options]) — capture a JPEG frame from the live WebRTC stream. ffmpeg comes from the optional `ffmpeg-static` npm dependency, installed by default; if its download fails or you install with `--omit=optional`, the `ffmpeg` on your PATH is used. Cached per-mac for `cacheTtlMs` (default 10s). Returns a `Buffer`.
 - wyze.getCameraSnapshotImage(mac, [options]) — returns `{buffer, source}` where `source` is `"cloud"` or `"capture"`. Tries the cloud thumbnail first; on missing or download failure, falls back to `cameraCaptureSnapshot`. Pass `skipCloud: true` to go straight to live capture.
 
 ### Plug Methods
