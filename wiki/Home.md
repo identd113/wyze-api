@@ -2,6 +2,8 @@
 
 Full reference for [`wyze-api`](https://www.npmjs.com/package/wyze-api), an unofficial Node.js wrapper for the Wyze ecosystem. Method signatures and behaviors documented here track [src/index.js](../src/index.js) — file an issue if you spot drift.
 
+> **2.0 is in beta.** `npm install wyze-api@beta` installs `2.0.0-beta.4`; a plain `npm install wyze-api` still gives `1.1.15`. The 2.x line is meant to be a drop-in replacement for 1.x, but it is a beta: expect rough edges, and tell us what you find. We want testers. To report something, use the forms in the [homebridge-wyze-smart-home](https://github.com/wyze-smart-home/homebridge-wyze-smart-home/issues/new/choose) repository, where this library's issues are tracked.
+
 ## Using the Homebridge plugin?
 
 Start here. Each page gives the short answer first and links to the detail.
@@ -9,6 +11,7 @@ Start here. Each page gives the short answer first and links to the detail.
 - **[My device is not showing up](Device-Not-Showing-Up.md)** — checks, then how to send us what we need to add it
 - **[Report a problem](Report-a-Problem.md)** — the camera test page does most of the work
 - **[Troubleshooting](Troubleshooting.md)** — common errors and fixes
+- **[The plugin's wiki](https://github.com/wyze-smart-home/homebridge-wyze-smart-home/wiki)** — install, the 2.0 beta and how to help test
 
 ## Start here (developers)
 
