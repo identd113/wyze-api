@@ -2,11 +2,17 @@
 
 ## Releases
 
-### Unreleased
+### v2.0.0-beta.5
+
+Fixes two problems in 2.0.0-beta.4. Pairs with `homebridge-wyze-smart-home@2.0.0-beta.5`.
 
 **Fixed**
 - **A refresh token Wyze refuses with code 2002 is no longer retried.** Only code 2001 was recognised as a refusal; 2002 ("refresh token is error", the error in plugin issue #318) fell through as a generic error and was sent again, with a pause, before the fresh login. It now goes straight to the fresh login.
 - **The temp files no longer go in the `persistPath` folder** (plugin issue #327). Beta 4 made `<persistPath>/tmp` when a client was built. A host shares that folder (Homebridge's `persist`), and a plugin that reads every entry there with node-persist crashed on it with `EISDIR`, which crash-looped other child bridges. The short-lived SDP files for ffmpeg now go in `<storage>/wyze-api` when `persistPath` is a Homebridge `persist` folder (the folder above it has a `config.json`), and in a per-user `wyze-api-<uid>` folder in the OS temp folder anywhere else (`client.tempDirectory`). The folder is used only when it is a real folder owned by the user, and each file is created with `wx` and mode 0600, so it is never written over. An empty `persist/tmp` that beta 4 already made is not removed (it could belong to another plugin): delete it once by hand. Nothing but the token files is written to `persistPath` now. `setTempDirectory` stays as the default for callers that pass no folder.
+
+### Unreleased
+
+**Fixed**
 - **The camera test page's night vision change never finished inside Homebridge.** The page queued the change on the camera's queue and `setCameraNightVision` queued it again behind itself, so neither could finish and the page's one-test-at-a-time lock was never released (every later test got 409 until a restart). Present in 2.0.0-beta.4. The change is now queued once.
 - **A card's id stays with its device.** Ids were positions in the device list, so a list that was reordered or changed under an open page could point a button at another camera. They are now fixed to the device for as long as the server runs.
 - **The device report no longer drops keys that only contain a private pattern inside an ordinary word** (`capacity`, `microphone`, `velocity`).
