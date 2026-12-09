@@ -1,5 +1,5 @@
 /**
- * The SDP files ffmpeg reads go inside the folder the host gave (persistPath), not the OS temp folder. A leftover
+ * The SDP files ffmpeg reads go in their own folder in the OS temp folder, never in the persist folder the host shares. A leftover
  * from a killed run is removed after an hour; a folder that cannot be made falls back to the OS temp folder.
  */
 const test = require("node:test");
@@ -66,20 +66,20 @@ test("without a folder, or when it cannot be made, the OS temp folder is used", 
   }
 });
 
-test("a client built with a persistPath uses a tmp folder inside it", () => {
+test("a client built with a persistPath keeps its temp files out of it, in the OS temp folder", () => {
   const WyzeAPI = require("../src/index");
   const persist = scratch();
   new WyzeAPI({ username: "u@example.com", password: "p", keyId: "k", apiKey: "a", persistPath: persist });
   try {
     const file = capture.writeSdpFile(5004);
-    assert.strictEqual(path.dirname(file), path.join(persist, "tmp"));
+    assert.strictEqual(path.dirname(file), path.join(os.tmpdir(), "wyze-api"));
     fs.unlinkSync(file);
   } finally {
     capture.setTempDirectory(null);
   }
 });
 
-test("two clients with different persistPath each keep their own tmp folder", () => {
+test("clients with different persistPath share one temp folder, outside both", () => {
   const WyzeAPI = require("../src/index");
   const opts = { username: "u@example.com", password: "p", keyId: "k", apiKey: "a" };
   const one = scratch();
@@ -87,14 +87,13 @@ test("two clients with different persistPath each keep their own tmp folder", ()
   const a = new WyzeAPI({ ...opts, persistPath: one });
   const b = new WyzeAPI({ ...opts, persistPath: two });
   try {
-    assert.strictEqual(a.tempDirectory, path.join(one, "tmp"));
-    assert.strictEqual(b.tempDirectory, path.join(two, "tmp"));
+    const expected = path.join(os.tmpdir(), "wyze-api");
+    assert.strictEqual(a.tempDirectory, expected);
+    assert.strictEqual(b.tempDirectory, expected);
+    assert.deepStrictEqual([fs.readdirSync(one), fs.readdirSync(two)], [[], []], "nothing is made in either persist folder");
     const file = capture.writeSdpFile(5004, null, 96, a.tempDirectory);
-    assert.strictEqual(path.dirname(file), path.join(one, "tmp"), "the folder passed in wins over the module default");
+    assert.strictEqual(path.dirname(file), expected);
     fs.unlinkSync(file);
-    const audio = capture.writeAudioSdpFile(5006, null, b.tempDirectory);
-    assert.strictEqual(path.dirname(audio), path.join(two, "tmp"));
-    fs.unlinkSync(audio);
   } finally {
     capture.setTempDirectory(null);
   }

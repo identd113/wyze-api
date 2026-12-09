@@ -95,11 +95,13 @@ module.exports = class WyzeAPI {
     // Where the login tokens are saved. Without an option, `WYZE_API_PERSIST_PATH`, else a per-user folder outside
     // any project (`~/.wyze-api`). It used to have no default, and a client built without one failed at login.
     this.persistPath = options.persistPath ?? process.env.WYZE_API_PERSIST_PATH ?? path.join(os.homedir(), ".wyze-api");
-    // The short-lived files for ffmpeg (SDP) go inside that folder too, not the OS temp folder, so a host such as
-    // Homebridge keeps everything the library writes inside its own storage.
+    // The short-lived files for ffmpeg (SDP) go in their own folder in the OS temp folder. They used to go in
+    // `<persistPath>/tmp`, but a host shares that folder with other plugins (Homebridge's `persist`), and a plugin that
+    // reads every entry there with node-persist crashes on a directory (EISDIR).
     const capture = require("./devices/cameraStreamCapture");
-    this.tempDirectory = capture.prepareTempDirectory(path.join(this.persistPath, "tmp"));
-    capture.setTempDirectory(path.join(this.persistPath, "tmp")); // the default for anything that passes no folder
+    const tempDir = path.join(os.tmpdir(), "wyze-api");
+    this.tempDirectory = capture.prepareTempDirectory(tempDir);
+    capture.setTempDirectory(tempDir); // the default for anything that passes no folder
     this.refreshTokenTimerEnabled = options.refreshTokenTimerEnabled || false;
     this.lowBatteryPercentage = options.lowBatteryPercentage || 30;
     // User login parameters
