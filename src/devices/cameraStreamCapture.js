@@ -387,27 +387,75 @@ async function decodeKeyframe({ packets, sprop = null, timeoutMs = 6000 }) {
 let tempDirectory = null;
 const STALE_SDP_MS = 60 * 60 * 1000;
 
-function setTempDirectory(dir) {
-  tempDirectory = dir || null;
-  if (!tempDirectory) return;
+// Make `dir` ready to hold SDP files: create it and remove files a killed run left behind. Returns the folder, or
+// null when it cannot be used (the caller then falls back to the OS temp folder).
+function prepareTempDirectory(dir) {
+  if (!dir) return null;
   try {
-    fs.mkdirSync(tempDirectory, { recursive: true, mode: 0o700 });
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    // In a shared folder such as /tmp someone else may have made it first, or planted a link: use it only when it is a
+    // real folder that belongs to this user.
+    const info = fs.lstatSync(dir);
+    if (!info.isDirectory() || (typeof process.getuid === "function" && info.uid !== process.getuid())) return null;
+    if (process.platform !== "win32" && (info.mode & 0o022) !== 0) fs.chmodSync(dir, 0o700); // a folder others can write to is closed
     // A run that was killed leaves its files behind, and unlike /tmp nothing clears this folder.
-    for (const name of fs.readdirSync(tempDirectory)) {
+    for (const name of fs.readdirSync(dir)) {
       if (!/^wyze-(capture|audio)-.*\.sdp$/.test(name)) continue;
-      const file = path.join(tempDirectory, name);
+      const file = path.join(dir, name);
       try { if (Date.now() - fs.statSync(file).mtimeMs > STALE_SDP_MS) fs.unlinkSync(file); } catch (_) { /* gone already */ }
     }
+    return dir;
   } catch (_) {
-    tempDirectory = null; // cannot use it: fall back to the OS temp folder
+    return null;
   }
 }
 
-function tempFilePath(name) {
-  return path.join(tempDirectory || os.tmpdir(), name);
+// Where a client's SDP files go. A Homebridge host gives `persistPath` as `<storage>/persist`; the files then go in
+// `<storage>/wyze-api`, inside the host's own storage and not in `persist`, which other plugins read in full. Any other
+// host gets a folder of its own, per user, in the OS temp folder.
+function chooseTempDirectory(persistPath) {
+  try {
+    if (persistPath && path.basename(persistPath) === "persist") {
+      const storage = path.dirname(path.resolve(persistPath));
+      if (fs.existsSync(path.join(storage, "config.json"))) return path.join(storage, "wyze-api");
+    }
+  } catch (_) { /* fall through to the OS temp folder */ }
+  const user = typeof process.getuid === "function" ? process.getuid() : "user";
+  return path.join(os.tmpdir(), `wyze-api-${user}`);
 }
 
-function writeSdpFile(rtpPort, spropParameterSets = null, payloadType = 96) {
+// The module-wide default. Each client also passes its own folder to the SDP writers, so two clients with
+// different `persistPath` no longer share whichever was created last.
+function setTempDirectory(dir) {
+  tempDirectory = prepareTempDirectory(dir);
+}
+
+// Write an SDP file and return its path. The folder is made again if it has gone (a /tmp cleaner may remove it while a
+// long-running host is up), a name that is taken is replaced by a new one, and a folder that still cannot be used falls
+// back to the OS temp folder. Each file is created with `wx` and mode 0600, so it never overwrites another file.
+function writeTempSdp(prefix, sdp, dir) {
+  const folders = [dir || tempDirectory, os.tmpdir()].filter(Boolean);
+  let lastError;
+  for (const folder of folders) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const file = path.join(folder, `${prefix}-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`);
+      try {
+        fs.writeFileSync(file, sdp, { flag: "wx", mode: 0o600 });
+        return file;
+      } catch (error) {
+        lastError = error;
+        if (error.code === "ENOENT") {
+          try { fs.mkdirSync(folder, { recursive: true, mode: 0o700 }); } catch (_) { break; }
+        } else if (error.code !== "EEXIST") {
+          break; // not a clash and not a missing folder: try the next folder
+        }
+      }
+    }
+  }
+  throw lastError;
+}
+
+function writeSdpFile(rtpPort, spropParameterSets = null, payloadType = 96, dir = null) {
   // sprop-parameter-sets gives FFmpeg the H.264 SPS/PPS up front. Without it,
   // FFmpeg has to wait for in-band parameter sets — and Wyze cameras often
   // only put them in the WebRTC answer SDP, never in RTP. Result: continuous
@@ -423,9 +471,7 @@ t=0 0
 m=video ${rtpPort} RTP/AVP ${payloadType}
 a=rtpmap:${payloadType} H264/90000
 ${fmtp}`;
-  const sdpPath = tempFilePath(`wyze-capture-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`);
-  fs.writeFileSync(sdpPath, sdp);
-  return sdpPath;
+  return writeTempSdp("wyze-capture", sdp, dir);
 }
 
 /**
@@ -560,7 +606,7 @@ function extractAudioCodec(sdp) {
 
 // With `codec` (from extractAudioCodec) the SDP declares exactly what the camera
 // sends; without it, both PCMU (PT 0) and Opus (PT 111) are accepted.
-function writeAudioSdpFile(rtpPort, codec = null) {
+function writeAudioSdpFile(rtpPort, codec = null, dir = null) {
   const media = codec
     ? `m=audio ${rtpPort} RTP/AVP ${codec.payloadType}
 a=rtpmap:${codec.payloadType} ${codec.name}/${codec.clockRate}${codec.channels > 1 ? `/${codec.channels}` : ""}
@@ -576,9 +622,7 @@ s=WyzeAudio
 c=IN IP4 127.0.0.1
 t=0 0
 ${media}`;
-  const sdpPath = tempFilePath(`wyze-audio-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`);
-  fs.writeFileSync(sdpPath, sdp);
-  return sdpPath;
+  return writeTempSdp("wyze-audio", sdp, dir);
 }
 
 /**
@@ -1280,6 +1324,8 @@ module.exports = {
   pickFreeUdpPort,
   writeSdpFile,
   setTempDirectory,
+  prepareTempDirectory,
+  chooseTempDirectory,
   writeAudioSdpFile,
   resolveFfmpegPath,
   killChild,

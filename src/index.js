@@ -8,7 +8,7 @@ const payloadFactory = require("./utils/payloadFactory");
 const constants = require("./constants");
 const util = require("./util");
 const types = require("./types");
-const { installRedirectGuard, WYZE_ALLOWED_HOSTNAMES, sanitizeLogMessage } = require("./util/security");
+const { installRedirectGuard, WYZE_ALLOWED_HOSTNAMES, sanitizeLogMessage, hideRequestSecrets } = require("./util/security");
 const { freshStamp } = require("./util/requestStamp");
 const { installRateLimitRetry, onRateLimit, waitFromHeaders, holdHost, MAX_WAIT_MS } = require("./util/rateLimit");
 const httpsAgent = require("./httpsAgent");
@@ -95,9 +95,13 @@ module.exports = class WyzeAPI {
     // Where the login tokens are saved. Without an option, `WYZE_API_PERSIST_PATH`, else a per-user folder outside
     // any project (`~/.wyze-api`). It used to have no default, and a client built without one failed at login.
     this.persistPath = options.persistPath ?? process.env.WYZE_API_PERSIST_PATH ?? path.join(os.homedir(), ".wyze-api");
-    // The short-lived files for ffmpeg (SDP) go inside that folder too, not the OS temp folder, so a host such as
-    // Homebridge keeps everything the library writes inside its own storage.
-    require("./devices/cameraStreamCapture").setTempDirectory(path.join(this.persistPath, "tmp"));
+    // The short-lived files for ffmpeg (SDP) never go in `persistPath` itself: a host shares that folder (Homebridge's
+    // `persist`), and a plugin that reads every entry there with node-persist crashes on a folder (EISDIR). In Homebridge
+    // they go in `<storage>/wyze-api`; anywhere else, in a private folder in the OS temp folder.
+    const capture = require("./devices/cameraStreamCapture");
+    const tempDir = capture.chooseTempDirectory(this.persistPath);
+    this.tempDirectory = capture.prepareTempDirectory(tempDir);
+    capture.setTempDirectory(tempDir); // the default for anything that passes no folder
     this.refreshTokenTimerEnabled = options.refreshTokenTimerEnabled || false;
     this.lowBatteryPercentage = options.lowBatteryPercentage || 30;
     // User login parameters
@@ -157,7 +161,10 @@ module.exports = class WyzeAPI {
 
     // Token is good for 216,000 seconds (60 hours) but 48 hours seems like a reasonable refresh interval 172800
     if (this.refreshTokenTimerEnabled === true) {
-      this._refreshTokenInterval = setInterval(this.refreshToken.bind(this), 172800 * 1000);
+      this._refreshTokenInterval = setInterval(() => {
+        // A refresh that fails (and whose fresh login fails too) must not become an unhandled rejection, which ends the process.
+        Promise.resolve(this.refreshToken()).catch((error) => this.log.error(`Scheduled token refresh failed: ${error && error.message}`));
+      }, 172800 * 1000);
       // Don't keep a short-lived script (or a test) alive just for the refresh timer.
       this._refreshTokenInterval.unref();
     }
@@ -287,7 +294,7 @@ module.exports = class WyzeAPI {
       result = await axios(config);
     } catch (err) {
       this._handleRequestError(err, url);
-      throw err;
+      throw hideRequestSecrets(err);
     }
 
     // Handle logging of response data
@@ -396,6 +403,12 @@ module.exports = class WyzeAPI {
 
       if (this._isRateLimitError(code, errorMessage)) {
         return this._handleRateLimitError(result, errorMessage, code);
+      }
+
+      // 2002 "refresh token is error" is Wyze's refusal of the refresh token itself (2001 is the access token). Only the
+      // refresh call can get it; sending the same token again would be refused again, so it goes the same way as below.
+      if (url === "app/user/refresh_token" && (Number(code) === 2002 || errorMessage.toLowerCase().includes("refresh token is error"))) {
+        throw Object.assign(new Error(`Wyze refused the refresh token (${code}): ${errorMessage}`), { refreshRefused: true });
       }
 
       if (this._isAccessTokenError(code, errorMessage)) {

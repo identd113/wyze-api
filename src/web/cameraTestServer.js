@@ -53,7 +53,7 @@ const SCAN_CACHE_MAX = 200;
 
 /**
  * The part of a scan that does not change until the firmware does, which devicemgmt capability groups a device has,
- * kept in the client's persist path (the folder that already holds its login token), so a restart does not read it
+ * kept in the client's own folder (`client.tempDirectory`, never the shared persist folder of a host), so a restart does not read it
  * again. Group names only: no values, and no MAC (devices are keyed by a hash of the MAC with a random salt kept in
  * the file). Owner-only file. Returns null when there is no folder to keep it in; every failure is a warning, never
  * an error, because the cache is only a shortcut.
@@ -225,7 +225,7 @@ function createCameraTestServer({
   let listCache = null; // { at, list }: the device list, saved for LIST_TTL_MS
   const reportCache = new Map(); // mac -> { at, firmware, generated, versions, entry }
   const discoveryCache = new Map(); // mac -> { firmware, found }: capability discovery, kept until the firmware changes
-  const scanCache = scanCacheDir === null ? null : openScanCache(scanCacheDir === undefined ? client.persistPath : scanCacheDir, say); // the same, on disk
+  const scanCache = scanCacheDir === null ? null : openScanCache(scanCacheDir === undefined ? (client.tempDirectory ?? null) : scanCacheDir, say); // the same, on disk
   const savedDiscovery = (mac, firmware) => {
     const here = discoveryCache.get(mac);
     if (here && here.firmware === firmware) return here.found;

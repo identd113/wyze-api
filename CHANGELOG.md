@@ -2,7 +2,22 @@
 
 ## Releases
 
-### Unreleased
+### v2.0.0-beta.5
+
+Fixes problems in 2.0.0-beta.4, the main one being the crash of other Homebridge plugins (plugin issue #327). Pairs with `homebridge-wyze-smart-home@2.0.0-beta.5`.
+
+**Fixed**
+- **A refresh token Wyze refuses with code 2002 is no longer retried.** Only code 2001 was recognised as a refusal; 2002 ("refresh token is error", the error in plugin issue #318) fell through as a generic error and was sent again, with a pause, before the fresh login. It now goes straight to the fresh login.
+- **The temp files no longer go in the `persistPath` folder** (plugin issue #327). Beta 4 made `<persistPath>/tmp` when a client was built. A host shares that folder (Homebridge's `persist`), and a plugin that reads every entry there with node-persist crashed on it with `EISDIR`, which crash-looped other child bridges. The short-lived SDP files for ffmpeg now go in `<storage>/wyze-api` when `persistPath` is a Homebridge `persist` folder (the folder above it has a `config.json`), and in a per-user `wyze-api-<uid>` folder in the OS temp folder anywhere else (`client.tempDirectory`). The folder is used only when it is a real folder owned by the user, and each file is created with `wx` and mode 0600, so it is never written over. An empty `persist/tmp` that beta 4 already made is not removed (it could belong to another plugin): delete it once by hand. Nothing but the token files is written to `persistPath` now. `setTempDirectory` stays as the default for callers that pass no folder.
+- **A failed scheduled token refresh no longer ends the process.** The 48-hour refresh timer had no `.catch`; a refresh that failed together with its fresh-login fallback (a Wyze outage, a DNS blip) was an unhandled rejection, which ends Node 22 and with it the Homebridge child bridge. It is logged now.
+- **The SDP folder can vanish while the host runs.** A `/tmp` cleaner may remove it. The writers now make the folder again, take a new name when one is taken (it was a hard failure), and fall back to the OS temp folder. A failed audio restart is logged and the stream carries on with video only; it was an unhandled rejection. A folder that others can write to is closed to them.
+- **The camera test page no longer keeps its scan cache in `persistPath`.** It wrote `device-scan-cache.json` there, the same shared folder as #327. It now uses the client's own folder (`client.tempDirectory`). An old `device-scan-cache.json` in `persist` is left where it is; it is only a cache and can be deleted.
+- **A failed request's error no longer shows the access token or the API key** when it is printed or logged (the request is kept on the error, also on `error.response`, but hidden from `console.log`, `util.inspect` and `JSON.stringify`). Log redaction also covers `x-api-key` and a key inside JSON that is itself inside a string.
+- **The npm package now includes `scripts/lib`.** Seven scripts (`device-report.js`, `camera-test-web.js` and others) load `./lib/credentials` and failed with `MODULE_NOT_FOUND` when run from an installed copy.
+
+### Also in v2.0.0-beta.4
+
+These entries were left under "Unreleased" when beta.4 was published. The code is in the published beta.4 (its `src` is the same).
 
 **Fixed**
 - **The camera test page's night vision change never finished inside Homebridge.** The page queued the change on the camera's queue and `setCameraNightVision` queued it again behind itself, so neither could finish and the page's one-test-at-a-time lock was never released (every later test got 409 until a restart). Present in 2.0.0-beta.4. The change is now queued once.

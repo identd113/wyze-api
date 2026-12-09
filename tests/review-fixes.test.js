@@ -43,6 +43,19 @@ test("an access-token error on the refresh call itself fails that refresh and do
   );
 });
 
+test("code 2002 (refresh token is error) on the refresh call is a refusal too, not a generic error that is retried", async () => {
+  const w = stub({ username: "u", password: "p", keyId: "k", apiKey: "a", refresh_token: "old", access_token: "" });
+  w.getRequestData = () => ({});
+  w.sleepSeconds = async () => { throw new Error("must not sleep before a retry"); };
+  let calls = 0;
+  let loggedIn = false;
+  w._performRequest = async (url, data) => { calls += 1; return w._handleApiResponse({ data: { code: 2002, msg: "refresh token is error" } }, url, data); };
+  w.login = async () => { loggedIn = true; };
+  await within(w.refreshToken());
+  assert.strictEqual(calls, 1, "the refused token is not sent again");
+  assert.ok(loggedIn, "the fresh login ran");
+});
+
 test("any other call that gets an access-token error still goes through the token-refresh handler", () => {
   const w = stub();
   let called = false;

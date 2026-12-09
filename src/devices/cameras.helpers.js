@@ -664,7 +664,7 @@ module.exports = {
     // independent of WebRTC — we only need to relaunch ffmpeg.
     const spawnAudio = () => {
       if (!(localAudioRtpPort && audioPort && audioSrtpKey && audioSrtpSalt)) return;
-      audioSdpPath = writeAudioSdpFile(localAudioRtpPort, forwarder?.audioCodec ?? null);
+      audioSdpPath = writeAudioSdpFile(localAudioRtpPort, forwarder?.audioCodec ?? null, this.tempDirectory ?? null);
       const audioStartedAt = Date.now();
       const audioSrtpParams = Buffer.concat([audioSrtpKey, audioSrtpSalt]).toString("base64");
 
@@ -717,7 +717,9 @@ module.exports = {
           const delay = Math.min(1000 * audioRetries, 8000);
           log("debug", `[stream] Restarting audio in ${delay}ms (attempt ${audioRetries}/${MAX_AUDIO_RETRIES})`);
           await new Promise((r) => setTimeout(r, delay));
-          if (!stopped && videoFfmpeg) spawnAudio();
+          if (!stopped && videoFfmpeg) {
+            try { spawnAudio(); } catch (error) { log("warn", `[stream] Audio could not be restarted (${error.message}) - continuing video-only`); }
+          }
         } else {
           log("warn", "[stream] Audio retry budget exhausted — continuing video-only");
         }
@@ -768,7 +770,7 @@ module.exports = {
 
       // Video stream — bake the camera's SPS/PPS into the SDP so FFmpeg can
       // decode the very first IDR slice without waiting for in-band params.
-      videoSdpPath = writeSdpFile(localRtpPort, forwarder.spropParameterSets, forwarder.videoPayloadType);
+      videoSdpPath = writeSdpFile(localRtpPort, forwarder.spropParameterSets, forwarder.videoPayloadType, this.tempDirectory ?? null);
       const videoSrtpParams = Buffer.concat([srtpKey, srtpSalt]).toString("base64");
 
       videoFfmpeg = spawn(resolveFfmpegPath(), [
@@ -816,7 +818,7 @@ module.exports = {
       // Self-heals via spawnAudio's close-handler if audio FFmpeg dies while
       // video is still running.
       audioRetries = 0;
-      spawnAudio();
+      try { spawnAudio(); } catch (error) { log("warn", `[stream] Audio could not be started (${error.message}) - continuing video-only`); }
 
       // Force a single fresh keyframe right after FFmpeg comes up so it
       // locks decoding immediately. We deliberately do *not* PLI on a
