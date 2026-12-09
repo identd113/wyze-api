@@ -393,6 +393,10 @@ function prepareTempDirectory(dir) {
   if (!dir) return null;
   try {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    // In a shared folder such as /tmp someone else may have made it first, or planted a link: use it only when it is a
+    // real folder that belongs to this user.
+    const info = fs.lstatSync(dir);
+    if (!info.isDirectory() || (typeof process.getuid === "function" && info.uid !== process.getuid())) return null;
     // A run that was killed leaves its files behind, and unlike /tmp nothing clears this folder.
     for (const name of fs.readdirSync(dir)) {
       if (!/^wyze-(capture|audio)-.*\.sdp$/.test(name)) continue;
@@ -403,6 +407,20 @@ function prepareTempDirectory(dir) {
   } catch (_) {
     return null;
   }
+}
+
+// Where a client's SDP files go. A Homebridge host gives `persistPath` as `<storage>/persist`; the files then go in
+// `<storage>/wyze-api`, inside the host's own storage and not in `persist`, which other plugins read in full. Any other
+// host gets a folder of its own, per user, in the OS temp folder.
+function chooseTempDirectory(persistPath) {
+  try {
+    if (persistPath && path.basename(persistPath) === "persist") {
+      const storage = path.dirname(path.resolve(persistPath));
+      if (fs.existsSync(path.join(storage, "config.json"))) return path.join(storage, "wyze-api");
+    }
+  } catch (_) { /* fall through to the OS temp folder */ }
+  const user = typeof process.getuid === "function" ? process.getuid() : "user";
+  return path.join(os.tmpdir(), `wyze-api-${user}`);
 }
 
 // The module-wide default. Each client also passes its own folder to the SDP writers, so two clients with
@@ -432,7 +450,7 @@ m=video ${rtpPort} RTP/AVP ${payloadType}
 a=rtpmap:${payloadType} H264/90000
 ${fmtp}`;
   const sdpPath = tempFilePath(`wyze-capture-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`, dir);
-  fs.writeFileSync(sdpPath, sdp);
+  fs.writeFileSync(sdpPath, sdp, { flag: "wx", mode: 0o600 }); // never overwrite a file that is already there
   return sdpPath;
 }
 
@@ -585,7 +603,7 @@ c=IN IP4 127.0.0.1
 t=0 0
 ${media}`;
   const sdpPath = tempFilePath(`wyze-audio-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`, dir);
-  fs.writeFileSync(sdpPath, sdp);
+  fs.writeFileSync(sdpPath, sdp, { flag: "wx", mode: 0o600 }); // never overwrite a file that is already there
   return sdpPath;
 }
 
@@ -1289,6 +1307,7 @@ module.exports = {
   writeSdpFile,
   setTempDirectory,
   prepareTempDirectory,
+  chooseTempDirectory,
   writeAudioSdpFile,
   resolveFfmpegPath,
   killChild,

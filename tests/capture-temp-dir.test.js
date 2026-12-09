@@ -72,7 +72,7 @@ test("a client built with a persistPath keeps its temp files out of it, in the O
   new WyzeAPI({ username: "u@example.com", password: "p", keyId: "k", apiKey: "a", persistPath: persist });
   try {
     const file = capture.writeSdpFile(5004);
-    assert.strictEqual(path.dirname(file), path.join(os.tmpdir(), "wyze-api"));
+    assert.strictEqual(path.dirname(file), capture.chooseTempDirectory(persist));
     fs.unlinkSync(file);
   } finally {
     capture.setTempDirectory(null);
@@ -87,13 +87,62 @@ test("clients with different persistPath share one temp folder, outside both", (
   const a = new WyzeAPI({ ...opts, persistPath: one });
   const b = new WyzeAPI({ ...opts, persistPath: two });
   try {
-    const expected = path.join(os.tmpdir(), "wyze-api");
+    const expected = capture.chooseTempDirectory(one);
     assert.strictEqual(a.tempDirectory, expected);
     assert.strictEqual(b.tempDirectory, expected);
     assert.deepStrictEqual([fs.readdirSync(one), fs.readdirSync(two)], [[], []], "nothing is made in either persist folder");
     const file = capture.writeSdpFile(5004, null, 96, a.tempDirectory);
     assert.strictEqual(path.dirname(file), expected);
     fs.unlinkSync(file);
+  } finally {
+    capture.setTempDirectory(null);
+  }
+});
+
+test("in a Homebridge storage folder (persist next to config.json) the files go in <storage>/wyze-api", () => {
+  const storage = scratch();
+  fs.mkdirSync(path.join(storage, "persist"));
+  fs.writeFileSync(path.join(storage, "config.json"), "{}");
+  assert.strictEqual(capture.chooseTempDirectory(path.join(storage, "persist")), path.join(storage, "wyze-api"));
+  const WyzeAPI = require("../src/index");
+  try {
+    const client = new WyzeAPI({ username: "u@example.com", password: "p", keyId: "k", apiKey: "a", persistPath: path.join(storage, "persist") });
+    assert.strictEqual(client.tempDirectory, path.join(storage, "wyze-api"));
+    assert.deepStrictEqual(fs.readdirSync(path.join(storage, "persist")), [], "nothing is made in persist");
+  } finally {
+    capture.setTempDirectory(null);
+  }
+});
+
+test("anywhere else the files go in a per-user folder in the OS temp folder", () => {
+  const dir = scratch(); // no config.json beside a folder called persist
+  fs.mkdirSync(path.join(dir, "persist"));
+  for (const persist of [path.join(dir, "persist"), dir, null]) {
+    const chosen = capture.chooseTempDirectory(persist);
+    assert.strictEqual(path.dirname(chosen), os.tmpdir());
+    assert.match(path.basename(chosen), /^wyze-api-/);
+  }
+});
+
+test("a temp folder that is a link, or not a folder, is not used", { skip: process.platform === "win32" }, () => {
+  const base = scratch();
+  const target = path.join(base, "real");
+  fs.mkdirSync(target);
+  const link = path.join(base, "link");
+  fs.symlinkSync(target, link);
+  assert.strictEqual(capture.prepareTempDirectory(link), null);
+  const file = path.join(base, "file");
+  fs.writeFileSync(file, "x");
+  assert.strictEqual(capture.prepareTempDirectory(file), null);
+});
+
+test("an SDP file is never written over one that is already there", () => {
+  const dir = path.join(scratch(), "t");
+  capture.setTempDirectory(dir);
+  try {
+    const file = capture.writeSdpFile(5004);
+    assert.strictEqual(fs.statSync(file).mode & 0o077, 0, "only the owner can read it");
+    assert.throws(() => fs.writeFileSync(file, "x", { flag: "wx" }), /EEXIST/);
   } finally {
     capture.setTempDirectory(null);
   }
