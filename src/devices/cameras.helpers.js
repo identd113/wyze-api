@@ -818,7 +818,7 @@ module.exports = {
       // Self-heals via spawnAudio's close-handler if audio FFmpeg dies while
       // video is still running.
       audioRetries = 0;
-      spawnAudio();
+      try { spawnAudio(); } catch (error) { log("warn", `[stream] Audio could not be started (${error.message}) - continuing video-only`); }
 
       // Force a single fresh keyframe right after FFmpeg comes up so it
       // locks decoding immediately. We deliberately do *not* PLI on a

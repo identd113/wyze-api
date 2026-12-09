@@ -103,6 +103,8 @@ function hideRequestSecrets(error) {
   };
   hide(error.config, ["data", "headers", "auth", "params"]);
   hide(error, ["request"]);
+  hide(error.response, ["request"]); // the same sent request, reached through the answer
+  hide(error.response && error.response.config, ["data", "headers", "auth", "params"]);
   return error;
 }
 

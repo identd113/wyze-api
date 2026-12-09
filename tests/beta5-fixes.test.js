@@ -40,6 +40,7 @@ test("the request is hidden from a failed request's error but stays readable", (
     config: { url: "app/x", data: { access_token: "SECRET-TOKEN" }, headers: { apikey: "SECRET-KEY" } },
     request: { _header: "apikey: SECRET-KEY" },
   });
+  error.response = { status: 500, request: error.request, config: error.config };
   hideRequestSecrets(error);
   const shown = util.inspect(error, { depth: 5 }) + JSON.stringify(error, Object.getOwnPropertyNames(error)) + JSON.stringify(error.config);
   assert.ok(!shown.includes("SECRET-TOKEN") && !shown.includes("SECRET-KEY"), shown);
