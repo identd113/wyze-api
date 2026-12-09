@@ -45,6 +45,47 @@ Calling the timer endpoint with the wrong `group_id` (for example `undefined`) r
 
 Not probed: the Venus, Earth, Ford, Lockwood and Olive services (no device of theirs on this account).
 
+## Checked on 2026-12-09 (read only, one account)
+
+**The scale service answers the normal Olive signature, with no separate token.**
+`GET https://wyze-scale-service.wyzecam.com/plugin/scale/get_latest_record` and `…/get_device_setting?device_id=<mac>`
+returned HTTP 200 with the account's Scale X (`WL_SC3`) when signed the way `src/services/olive.js` signs the thermostat and
+plugin calls: `signature2` from `oliveCreateSignature` over the sorted params (with a `nonce`), and the headers `appid`
+(the library's `oliveAppId`), `appinfo`, `phoneid`, `access_token`. The scale app id the SDK lists (`scap_…`) is refused
+with 401, and neither `get_token` nor a binding token was needed. This settles the question in "Not tried yet" in favour of
+the Pebble audit. Only the response shape was recorded, because it is personal health data:
+`get_latest_record` gave a `data` list of records with `mac`, `weight`, `bmi`, `bmr`, `muscle`, `protein`, `impedance1` to
+`impedance4`, `measure_ts`, `device_id`, `data_id`, `user_id` and personal profile fields (`age`, `gender`, `height`);
+`get_device_setting` gave an envelope with an empty `data`. The library still does not call the scale service: HomeKit has no
+weight service (see "Not tried yet").
+
+**`webrtc.api.wyze.com` answers a plain GET.** `GET https://webrtc.api.wyze.com/signaling/device/<mac>` with
+`Authorization: Bearer <access_token>` returned 200 for a camera (the `?use_trickle=true` query is optional). The reply is
+`{code, status, details, link, results: {signalingUrl, trickle, signalToken, servers}}`, with 9 ICE servers where the
+library's own route (`POST app/v4/camera/get-streams`, see `cameraGetStreamInfo`) returned 5. The raw token without `Bearer`
+gets 404. It is a second way to get a camera's connection details, as `docker-wyze-bridge` does. The library does not use it,
+and the host is not in the redirect allowlist in `src/util/security.js`. Not tried on a battery camera (the account has none).
+
+**`OPTIONS` on more routes** (the `Allow` header is not sent by any of these):
+
+| Host | Path | `OPTIONS` status | Meaning |
+|---|---|---|---|
+| `wyze-earth-service.wyzecam.com` | `plugin/earth/get_air_prop`, `plugin/earth/query_air_history` | 403 | Same as the other earth routes; the air purifier calls in `wyzeapy`. |
+| `wyze-lock-service-broker.wyzecam.com` | `app/v2/lock` | 401 | The route exists and wants a token. In `wyzeapy`. |
+| `ai-subscription-service-beta.wyzecam.com` | `v4/subscription-service/toggle-management` | 401 | The route exists. A write (`PUT`), so not called. |
+| `wyze-lockwood-service.wyzecam.com` | `plugin/irrigation/device_info` | 401 | The route exists. No irrigation device on the account. |
+| `devicemgmt-service-beta.wyze.com` | `device-management/api/device-property/get_iot_prop` | 401 | The route exists (the library calls it). |
+| `hms.api.wyze.com` | `api/v1/monitoring/v1/profile/state-status` | 403 | |
+| `app-core.cloud.wyze.com` | `app/v4/device/get-property` | 404 | A guessed path; wrong. |
+
+**Re-checked, unchanged:** `app/device/get_device_info` on 4 cameras and `app/v2/device_group/timer/get` on the one group
+(action types 1 and 2) all returned `code 1`. The scale (401), earth, sirius and pluto (403) `OPTIONS` results are as in the table above.
+
+**No official endpoint list exists.** Wyze's [Developer API Console](https://developer-api-console.wyze.com/) only issues an
+API key and key ID, and a 2024 forum reply says Wyze has no plans to document the API. The apis.io listing and its YAML files
+name only the login and refresh routes. The best sources are the other clients (`wyze-sdk`, `wyzeapy`, `docker-wyze-bridge`)
+and this file.
+
 ## Used by the library (not re-tested here)
 
 | Endpoint | Used for |
@@ -104,8 +145,8 @@ itself, so nothing can be concluded about that endpoint.
 
 ## Not tried yet
 
-- **Scale service** (`https://wyze-scale-service.wyzecam.com`, paths under `/plugin/scale/`): the bathroom scale (`WL_SC3`) on the account. Calls to try are `get_latest_record`, `get_record_range`, `get_device_setting`, and `get_user_device_relation`. This host isn't in the library yet, and it may need its own token (`get_token`).
-  - **Another source says no separate token is needed.** A public project that audited the Wyze API live (a Pebble watch app, `ClickCalickClick/Wyze-Control-for-Pebble`, its `API_FEASIBILITY_REPORT.md`, dated 2025-12-12) rates the scale read "high" confidence and says the scale service takes the same Olive-style signed request (HMAC-MD5 with the app id and access token) as the thermostat, wall switch and Home Monitoring calls. That conflicts with the `get_token` note above. Neither has been tried here with a call from this library, so treat both as unconfirmed.
+- **Scale service** (`https://wyze-scale-service.wyzecam.com`, paths under `/plugin/scale/`): the bathroom scale (`WL_SC3`) on the account. Calls to try are `get_latest_record`, `get_record_range`, `get_device_setting`, and `get_user_device_relation`. This host isn't in the library yet. **It does not need its own token:** the normal Olive signature works (see "Checked on 2026-12-09").
+  - **Confirmed: no separate token is needed.** A public project that audited the Wyze API live (a Pebble watch app, `ClickCalickClick/Wyze-Control-for-Pebble`, its `API_FEASIBILITY_REPORT.md`, dated 2025-12-12) rates the scale read "high" confidence and says the scale service takes the same Olive-style signed request (HMAC-MD5 with the app id and access token) as the thermostat, wall switch and Home Monitoring calls. That conflicts with the `get_token` note above. The Pebble audit was right: confirmed on 2026-12-09.
   - **Parked on purpose (2026-11-01).** HomeKit has no weight or scale service, so the Homebridge plugin could not show these readings, and the library would be the only user. Probe it (read-only, one account scale) only if someone wants scale data in a script or in Home Assistant. A "someone just weighed in" trigger sensor would be the only HomeKit use, and it is not worth the work on its own.
 - **Sirius and earth services** (`plugin/sirius/…`, `plugin/earth/…`): listed in the SDK. None of the account's devices needs them as far as we know.
 
