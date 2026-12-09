@@ -50,6 +50,7 @@
   "files": [
     "src",
     "scripts/*.js",
+    "scripts/lib",
     "scripts/README.md",
     "docs",
     "CHANGELOG.md"

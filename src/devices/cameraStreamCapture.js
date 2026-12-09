@@ -397,6 +397,7 @@ function prepareTempDirectory(dir) {
     // real folder that belongs to this user.
     const info = fs.lstatSync(dir);
     if (!info.isDirectory() || (typeof process.getuid === "function" && info.uid !== process.getuid())) return null;
+    if (process.platform !== "win32" && (info.mode & 0o022) !== 0) fs.chmodSync(dir, 0o700); // a folder others can write to is closed
     // A run that was killed leaves its files behind, and unlike /tmp nothing clears this folder.
     for (const name of fs.readdirSync(dir)) {
       if (!/^wyze-(capture|audio)-.*\.sdp$/.test(name)) continue;
@@ -429,8 +430,29 @@ function setTempDirectory(dir) {
   tempDirectory = prepareTempDirectory(dir);
 }
 
-function tempFilePath(name, dir = null) {
-  return path.join(dir || tempDirectory || os.tmpdir(), name);
+// Write an SDP file and return its path. The folder is made again if it has gone (a /tmp cleaner may remove it while a
+// long-running host is up), a name that is taken is replaced by a new one, and a folder that still cannot be used falls
+// back to the OS temp folder. Each file is created with `wx` and mode 0600, so it never overwrites another file.
+function writeTempSdp(prefix, sdp, dir) {
+  const folders = [dir || tempDirectory, os.tmpdir()].filter(Boolean);
+  let lastError;
+  for (const folder of folders) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const file = path.join(folder, `${prefix}-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`);
+      try {
+        fs.writeFileSync(file, sdp, { flag: "wx", mode: 0o600 });
+        return file;
+      } catch (error) {
+        lastError = error;
+        if (error.code === "ENOENT") {
+          try { fs.mkdirSync(folder, { recursive: true, mode: 0o700 }); } catch (_) { break; }
+        } else if (error.code !== "EEXIST") {
+          break; // not a clash and not a missing folder: try the next folder
+        }
+      }
+    }
+  }
+  throw lastError;
 }
 
 function writeSdpFile(rtpPort, spropParameterSets = null, payloadType = 96, dir = null) {
@@ -449,9 +471,7 @@ t=0 0
 m=video ${rtpPort} RTP/AVP ${payloadType}
 a=rtpmap:${payloadType} H264/90000
 ${fmtp}`;
-  const sdpPath = tempFilePath(`wyze-capture-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`, dir);
-  fs.writeFileSync(sdpPath, sdp, { flag: "wx", mode: 0o600 }); // never overwrite a file that is already there
-  return sdpPath;
+  return writeTempSdp("wyze-capture", sdp, dir);
 }
 
 /**
@@ -602,9 +622,7 @@ s=WyzeAudio
 c=IN IP4 127.0.0.1
 t=0 0
 ${media}`;
-  const sdpPath = tempFilePath(`wyze-audio-${process.pid}-${nodeCrypto.randomBytes(4).toString("hex")}.sdp`, dir);
-  fs.writeFileSync(sdpPath, sdp, { flag: "wx", mode: 0o600 }); // never overwrite a file that is already there
-  return sdpPath;
+  return writeTempSdp("wyze-audio", sdp, dir);
 }
 
 /**

@@ -717,7 +717,9 @@ module.exports = {
           const delay = Math.min(1000 * audioRetries, 8000);
           log("debug", `[stream] Restarting audio in ${delay}ms (attempt ${audioRetries}/${MAX_AUDIO_RETRIES})`);
           await new Promise((r) => setTimeout(r, delay));
-          if (!stopped && videoFfmpeg) spawnAudio();
+          if (!stopped && videoFfmpeg) {
+            try { spawnAudio(); } catch (error) { log("warn", `[stream] Audio could not be restarted (${error.message}) - continuing video-only`); }
+          }
         } else {
           log("warn", "[stream] Audio retry budget exhausted — continuing video-only");
         }

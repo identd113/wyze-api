@@ -79,17 +79,39 @@ const REDACT_KEYS = [
   "oliveSigningSecret", "oliveAppId",
   "authApiKey",
   "auth_token", "signaling_url", "credential",
+  "x-api-key", "apikey", "keyid", "access-token", "x-test-token",
   // The lock access-code encryption secret (Ford crypt_secret answer): it encrypts door PINs.
   "secret", "crypt_secret",
 ];
 
 const MAX_LOG_LINE = 2000;
 
+/**
+ * Keep the request out of a failed request's error. An axios error carries the request (`config.data` has the
+ * access token, `config.headers` the API key, `request` the sent headers), and whatever logs the error, Homebridge
+ * included, would print them past the log redaction. The fields stay readable by code but no longer show when the
+ * error is printed, inspected or turned into JSON.
+ */
+function hideRequestSecrets(error) {
+  if (!error || typeof error !== "object") return error;
+  const hide = (target, keys) => {
+    if (!target || typeof target !== "object") return;
+    for (const key of keys) {
+      if (!Object.prototype.hasOwnProperty.call(target, key)) continue;
+      try { Object.defineProperty(target, key, { value: target[key], enumerable: false, writable: true, configurable: true }); } catch (_) { /* frozen: leave it */ }
+    }
+  };
+  hide(error.config, ["data", "headers", "auth", "params"]);
+  hide(error, ["request"]);
+  return error;
+}
+
 // ---- Log redaction ------------------------------------------------------
 
 const REDACT_RE = (() => {
   const escaped = REDACT_KEYS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  return new RegExp(`(\\b(?:${escaped})\\b"?\\s*[:=]\\s*)("?)([^"\\s,}]+)("?)`, "gi");
+  // The key may sit inside a JSON string that was itself put in a string (`\"access_token\":\"abc\"`), so a backslash is allowed before the quotes.
+  return new RegExp(`(\\b(?:${escaped})\\b\\\\?"?\\s*[:=]\\s*\\\\?)("?)([^"\\\\\\s,}]+)(\\\\?"?)`, "gi");
 })();
 
 /**
@@ -310,6 +332,7 @@ module.exports = {
   ENV_MAP,
   // Redaction
   sanitizeLogMessage,
+  hideRequestSecrets,
   // Device name
   sanitizeDeviceName,
   // Secrets

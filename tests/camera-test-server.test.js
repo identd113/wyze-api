@@ -471,12 +471,12 @@ test("the device list is read once for both tabs within a minute, and again afte
   } finally { await server.stop(); t.mock.timers.reset(); }
 });
 
-test("which capability groups a device has is saved in the persist path, owner-only and without the MAC, and a restart reuses it", async () => {
+test("which capability groups a device has is saved in the client's own folder (never persistPath), owner-only and without the MAC, and a restart reuses it", async () => {
   const fs = require("node:fs");
   const os = require("node:os");
   const path = require("node:path");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scan-cache-"));
-  const client = () => ({ getDeviceList: async () => THINGS, cameraUsesDeviceMgmt: () => false, persistPath: dir });
+  const client = () => ({ getDeviceList: async () => THINGS, cameraUsesDeviceMgmt: () => false, persistPath: path.join(dir, "persist"), tempDirectory: dir });
   try {
     let run = startOthers({ client: client() });
     let { server, port } = await run.promise;
@@ -486,7 +486,7 @@ test("which capability groups a device has is saved in the persist path, owner-o
     await server.stop();
 
     const file = path.join(dir, "device-scan-cache.json");
-    assert.ok(fs.existsSync(file), "the cache is in the persist path");
+    assert.ok(fs.existsSync(file), "the cache is in the client's folder");
     assert.strictEqual(fs.statSync(file).mode & 0o777, 0o600, "owner-only");
     const text = fs.readFileSync(file, "utf8");
     for (const secret of ["AABBCCDDEEFF", "112233445566", "665544332211", "Bedroom purifier", "10.0.0.7"]) assert.ok(!text.includes(secret), `no ${secret} on disk`);
@@ -507,7 +507,7 @@ test("which capability groups a device has is saved in the persist path, owner-o
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("a different firmware, a damaged cache file or no persist path never breaks a scan", async () => {
+test("a different firmware, a damaged cache file or no folder never breaks a scan", async () => {
   const fs = require("node:fs");
   const os = require("node:os");
   const path = require("node:path");
@@ -515,7 +515,7 @@ test("a different firmware, a damaged cache file or no persist path never breaks
   const file = path.join(dir, "device-scan-cache.json");
   try {
     fs.writeFileSync(file, "{ this is not json");
-    let run = startOthers({ client: { getDeviceList: async () => THINGS, cameraUsesDeviceMgmt: () => false, persistPath: dir } });
+    let run = startOthers({ client: { getDeviceList: async () => THINGS, cameraUsesDeviceMgmt: () => false, persistPath: path.join(dir, "persist"), tempDirectory: dir } });
     let { server, port } = await run.promise;
     await request(port, { path: "/api/devices", headers: auth });
     assert.strictEqual((await post(port, { discovery: true })).status, 200, "a damaged file is ignored and replaced");
@@ -524,7 +524,7 @@ test("a different firmware, a damaged cache file or no persist path never breaks
 
     // the saved answer belongs to a firmware: a device that now has another one is asked again
     const updated = THINGS.map((d) => (d.mac === "AABBCCDDEEFF" ? { ...d, firmware_ver: "9.9.9" } : d));
-    run = startOthers({ client: { getDeviceList: async () => updated, cameraUsesDeviceMgmt: () => false, persistPath: dir } });
+    run = startOthers({ client: { getDeviceList: async () => updated, cameraUsesDeviceMgmt: () => false, persistPath: path.join(dir, "persist"), tempDirectory: dir } });
     ({ server, port } = await run.promise);
     await request(port, { path: "/api/devices", headers: auth });
     await post(port, { discovery: true });
@@ -533,7 +533,7 @@ test("a different firmware, a damaged cache file or no persist path never breaks
 
     // scanCacheDir null: memory only, and nothing is written
     const other = fs.mkdtempSync(path.join(os.tmpdir(), "scan-cache-"));
-    run = startOthers({ client: { getDeviceList: async () => THINGS, cameraUsesDeviceMgmt: () => false, persistPath: other }, scanCacheDir: null });
+    run = startOthers({ client: { getDeviceList: async () => THINGS, cameraUsesDeviceMgmt: () => false, persistPath: path.join(other, "persist"), tempDirectory: other }, scanCacheDir: null });
     ({ server, port } = await run.promise);
     await request(port, { path: "/api/devices", headers: auth });
     await post(port, { discovery: true });

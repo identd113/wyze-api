@@ -8,7 +8,7 @@ const payloadFactory = require("./utils/payloadFactory");
 const constants = require("./constants");
 const util = require("./util");
 const types = require("./types");
-const { installRedirectGuard, WYZE_ALLOWED_HOSTNAMES, sanitizeLogMessage } = require("./util/security");
+const { installRedirectGuard, WYZE_ALLOWED_HOSTNAMES, sanitizeLogMessage, hideRequestSecrets } = require("./util/security");
 const { freshStamp } = require("./util/requestStamp");
 const { installRateLimitRetry, onRateLimit, waitFromHeaders, holdHost, MAX_WAIT_MS } = require("./util/rateLimit");
 const httpsAgent = require("./httpsAgent");
@@ -161,7 +161,10 @@ module.exports = class WyzeAPI {
 
     // Token is good for 216,000 seconds (60 hours) but 48 hours seems like a reasonable refresh interval 172800
     if (this.refreshTokenTimerEnabled === true) {
-      this._refreshTokenInterval = setInterval(this.refreshToken.bind(this), 172800 * 1000);
+      this._refreshTokenInterval = setInterval(() => {
+        // A refresh that fails (and whose fresh login fails too) must not become an unhandled rejection, which ends the process.
+        Promise.resolve(this.refreshToken()).catch((error) => this.log.error(`Scheduled token refresh failed: ${error && error.message}`));
+      }, 172800 * 1000);
       // Don't keep a short-lived script (or a test) alive just for the refresh timer.
       this._refreshTokenInterval.unref();
     }
@@ -291,7 +294,7 @@ module.exports = class WyzeAPI {
       result = await axios(config);
     } catch (err) {
       this._handleRequestError(err, url);
-      throw err;
+      throw hideRequestSecrets(err);
     }
 
     // Handle logging of response data
